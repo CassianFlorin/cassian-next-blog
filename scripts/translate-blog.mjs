@@ -33,6 +33,7 @@ const TARGET_LOCALES = {
 };
 
 const MAX_RETRIES = 3;
+const COMMENT_BATCH_SIZE = 30;
 // DeepL 文本接口的请求体上限是 128 KiB。留出 JSON 与 context 的空间。
 const TEXT_BUDGET_BYTES = 96 * 1024;
 const CONTEXT_BUDGET_BYTES = 32 * 1024;
@@ -826,14 +827,21 @@ async function translatePost(file, locale = 'en') {
   // 5. 清理连续 3 个及以上的换行
   restoredBody = restoredBody.replace(/\n{3,}/g, '\n\n');
 
-  // 6. 翻译并回填代码块内的纯中文注释行
+  // 6. 翻译并回填代码块内的纯中文注释行（按 30 条分批，避免触发 DeepL 单次 50 条上限）
   if (codeComments.length > 0) {
-    const translatedComments = await translateTexts(
-      codeComments,
-      fitToBytes(plainContext(parsed.content.trim()), CONTEXT_BUDGET_BYTES),
-      targetLang,
-      { plainText: true },
+    const commentContext = fitToBytes(
+      plainContext(parsed.content.trim()),
+      CONTEXT_BUDGET_BYTES,
     );
+    const translatedComments = [];
+    for (let i = 0; i < codeComments.length; i += COMMENT_BATCH_SIZE) {
+      const batch = codeComments.slice(i, i + COMMENT_BATCH_SIZE);
+      translatedComments.push(
+        ...(await translateTexts(batch, commentContext, targetLang, {
+          plainText: true,
+        })),
+      );
+    }
     const commentMap = new Map(
       codeComments.map((src, i) => [src, translatedComments[i]]),
     );
