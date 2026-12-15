@@ -32,11 +32,14 @@ const TARGET_LOCALES = {
   ja: 'JA',
 };
 
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 5;
 const COMMENT_BATCH_SIZE = 30;
+const RETRY_SLEEP_MS = 150;
 // DeepL 文本接口的请求体上限是 128 KiB。留出 JSON 与 context 的空间。
 const TEXT_BUDGET_BYTES = 96 * 1024;
 const CONTEXT_BUDGET_BYTES = 32 * 1024;
+
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 // 参数解析
 const args = process.argv.slice(2);
@@ -318,58 +321,196 @@ function plainContext(text) {
     .replace(/[<>&]/g, ' ');
 }
 
-function canSplitTranslation(text, error) {
-  if (text.split(/\n\n+/).length < 2) return false;
+const HAS_ZH_RE = /[\u4e00-\u9fa5]/;
+const KEEP_TOKEN_SPLIT_RE =
+  /(<keep id="___KEEP_\d+___">___KEEP_\d+___<\/keep>)/g;
+
+function isKeepOrTagError(error) {
   return (
-    error.tagHandling === true || /占位符/.test(String(error && error.message))
+    Boolean(error && error.tagHandling === true) ||
+    /占位符/.test(String(error && error.message))
   );
 }
 
-async function translatePiece(text, context, targetLang = 'EN-US') {
-  const [translated] = await translateTexts([text], context, targetLang);
+async function translatePiece(
+  text,
+  context,
+  targetLang = 'EN-US',
+  translateFn = translateTexts,
+) {
+  const [translated] = await translateFn([text], context, targetLang);
   assertKeepsSurvived(text, translated);
   return translated;
 }
 
-async function translateBySentences(paragraph, context, targetLang = 'EN-US') {
-  const parts = paragraph.split(/(?<=[。！？])/);
-  if (parts.filter((part) => /[\u4e00-\u9fa5]/.test(part)).length < 2) {
-    throw new Error('DeepL 改动了占位符，已中止这篇文章的写入');
+/**
+ * 终极兜底：将段落按 <keep> 占位符拆成纯文本片段，只翻译含中文的片段再原位拼回。
+ * 保留片段首尾空白，避免译文与占位符粘连；从结构上保证 0 占位符丢失。
+ */
+export async function translateAroundKeeps(
+  fragment,
+  context,
+  targetLang = 'EN-US',
+  translateFn = translateTexts,
+) {
+  const tokens = fragment.split(KEEP_TOKEN_SPLIT_RE);
+  const items = [];
+  for (let i = 0; i < tokens.length; i += 2) {
+    if (!HAS_ZH_RE.test(tokens[i])) continue;
+    const match = tokens[i].match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!match || !match[2]) continue;
+    items.push({ index: i, lead: match[1], core: match[2], tail: match[3] });
   }
-  console.warn('  - 这一段仍丢掉占位符，改为按句子重试');
+  if (items.length === 0) return fragment;
+
+  for (let i = 0; i < items.length; i += COMMENT_BATCH_SIZE) {
+    const batch = items.slice(i, i + COMMENT_BATCH_SIZE);
+    await sleep(RETRY_SLEEP_MS);
+    const translated = await translateFn(
+      batch.map((item) => item.core),
+      context,
+      targetLang,
+    );
+    batch.forEach((item, idx) => {
+      tokens[item.index] = `${item.lead}${translated[idx]}${item.tail}`;
+    });
+  }
+  return tokens.join('');
+}
+
+async function splitAndTranslate(
+  text,
+  separator,
+  joiner,
+  context,
+  targetLang,
+  translateFn,
+  fallbackFn,
+) {
+  const parts = text.split(separator);
+  if (parts.filter((part) => HAS_ZH_RE.test(part)).length < 2) {
+    return null;
+  }
   const pieces = [];
   for (const part of parts) {
-    if (!part.trim() || !/[\u4e00-\u9fa5]/.test(part)) {
+    if (!part.trim() || !HAS_ZH_RE.test(part)) {
       pieces.push(part);
       continue;
     }
-    pieces.push(await translatePiece(part, context, targetLang));
+    await sleep(RETRY_SLEEP_MS);
+    pieces.push(await fallbackFn(part, context, targetLang, translateFn));
   }
-  return pieces.join('');
+  return pieces.join(joiner);
 }
 
-async function translatePreservingKeeps(text, context, targetLang = 'EN-US') {
-  try {
-    return await translatePiece(text, context, targetLang);
-  } catch (error) {
-    if (!canSplitTranslation(text, error)) throw error;
-    console.warn('  - 整篇没有完整译出，改为按段落重试');
-    const pieces = [];
-    for (const paragraph of text.split(/\n\n+/)) {
-      if (!/[\u4e00-\u9fa5]/.test(paragraph)) {
-        pieces.push(paragraph);
-        continue;
-      }
-      try {
-        pieces.push(await translatePiece(paragraph, context, targetLang));
-      } catch (paragraphError) {
-        if (!/占位符/.test(String(paragraphError && paragraphError.message))) {
-          throw paragraphError;
-        }
-        pieces.push(await translateBySentences(paragraph, context, targetLang));
-      }
+async function translateBySentencesOrKeeps(
+  text,
+  context,
+  targetLang,
+  translateFn,
+  skipPiece = false,
+) {
+  if (!skipPiece) {
+    try {
+      return await translatePiece(text, context, targetLang, translateFn);
+    } catch (error) {
+      if (!isKeepOrTagError(error)) throw error;
     }
-    return pieces.join('\n\n');
+  }
+
+  const bySentence = await splitAndTranslate(
+    text,
+    /(?<=[。！？])/,
+    '',
+    context,
+    targetLang,
+    translateFn,
+    async (sentence) => {
+      try {
+        return await translatePiece(sentence, context, targetLang, translateFn);
+      } catch (sentenceError) {
+        if (!isKeepOrTagError(sentenceError)) throw sentenceError;
+        console.warn('  - 仍有占位符冲突，改为剥离占位符逐片翻译');
+        return translateAroundKeeps(sentence, context, targetLang, translateFn);
+      }
+    },
+  );
+  if (bySentence !== null) {
+    console.warn('  - 这一段仍丢掉占位符，按句子重试完成');
+    return bySentence;
+  }
+
+  if (/<keep\b/.test(text)) {
+    console.warn('  - 仍有占位符冲突，改为剥离占位符逐片翻译');
+    return translateAroundKeeps(text, context, targetLang, translateFn);
+  }
+  throw new Error('DeepL 改动了占位符，已中止这篇文章的写入');
+}
+
+async function translateParagraphWithFallbacks(
+  paragraph,
+  context,
+  targetLang,
+  translateFn,
+) {
+  try {
+    return await translatePiece(paragraph, context, targetLang, translateFn);
+  } catch (error) {
+    if (!isKeepOrTagError(error)) throw error;
+  }
+
+  const byLine = await splitAndTranslate(
+    paragraph,
+    '\n',
+    '\n',
+    context,
+    targetLang,
+    translateFn,
+    translateBySentencesOrKeeps,
+  );
+  if (byLine !== null) {
+    console.warn('  - 这一段仍丢掉占位符，改为按行重试');
+    return byLine;
+  }
+
+  return translateBySentencesOrKeeps(
+    paragraph,
+    context,
+    targetLang,
+    translateFn,
+    true,
+  );
+}
+
+export async function translatePreservingKeeps(
+  text,
+  context,
+  targetLang = 'EN-US',
+  translateFn = translateTexts,
+) {
+  try {
+    return await translatePiece(text, context, targetLang, translateFn);
+  } catch (error) {
+    if (!isKeepOrTagError(error)) throw error;
+    const byParagraph = await splitAndTranslate(
+      text,
+      /\n\n+/,
+      '\n\n',
+      context,
+      targetLang,
+      translateFn,
+      translateParagraphWithFallbacks,
+    );
+    if (byParagraph !== null) {
+      console.warn('  - 整篇没有完整译出，按段落重试完成');
+      return byParagraph;
+    }
+    return translateParagraphWithFallbacks(
+      text,
+      context,
+      targetLang,
+      translateFn,
+    );
   }
 }
 
@@ -666,6 +807,7 @@ async function translateTexts(
         const error = new Error(
           `DeepL API responded with ${response.status} ${response.statusText}: ${errorText}`,
         );
+        error.status = response.status;
         if (response.status === 400 && /Tag handling/.test(errorText)) {
           error.tagHandling = true;
         }
@@ -687,7 +829,8 @@ async function translateTexts(
         `⚠️  翻译批次失败 (第 ${attempt}/${MAX_RETRIES} 次重试): ${err.message}`,
       );
       if (attempt === MAX_RETRIES) throw err;
-      await new Promise((res) => setTimeout(res, 2000 * attempt));
+      const backoff = err.status === 429 ? 5000 * attempt : 2000 * attempt;
+      await sleep(backoff);
     }
   }
 }
@@ -988,9 +1131,12 @@ async function main() {
   console.log(
     `\n🎉 翻译流程结束！共成功处理 ${totalSuccessAllLocales}/${totalAttemptedAllLocales} 篇次 (约 ${totalCharsAllLocales.toLocaleString()} 字符)`,
   );
-  if (totalSuccessAllLocales !== totalAttemptedAllLocales) {
-    throw new Error(
-      `${totalAttemptedAllLocales - totalSuccessAllLocales} 篇次文章翻译失败`,
+  if (totalAttemptedAllLocales > 0 && totalSuccessAllLocales === 0) {
+    throw new Error(`${totalAttemptedAllLocales} 篇次文章全部翻译失败`);
+  }
+  if (totalSuccessAllLocales < totalAttemptedAllLocales) {
+    console.warn(
+      `⚠️  部分文章翻译失败 (${totalAttemptedAllLocales - totalSuccessAllLocales}/${totalAttemptedAllLocales})，已保留其余成功写入的译文。`,
     );
   }
 }
