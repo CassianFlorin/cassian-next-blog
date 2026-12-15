@@ -508,6 +508,69 @@ export function localizeImagePaths(markdown, locale, publicDir = PUBLIC_DIR) {
   );
 }
 
+const FENCED_CODE_BLOCK_RE =
+  /(^[ \t]*```[^\n]*\n)([\s\S]*?)(^[ \t]*```[ \t]*$)/gm;
+const LINE_COMMENT_RE = /^([ \t]*(?:#(?!!)|\/\/|--)[ \t]+)(.+)$/;
+const BLOCK_COMMENT_RE = /^([ \t]*\/\*[ \t]*)(.+?)([ \t]*\*\/[ \t]*)$/;
+
+function matchChineseCommentLine(line) {
+  const lineMatch = line.match(LINE_COMMENT_RE);
+  if (lineMatch && /[\u4e00-\u9fa5]/.test(lineMatch[2])) {
+    return { prefix: lineMatch[1], comment: lineMatch[2], suffix: '' };
+  }
+  const blockMatch = line.match(BLOCK_COMMENT_RE);
+  if (blockMatch && /[\u4e00-\u9fa5]/.test(blockMatch[2])) {
+    return {
+      prefix: blockMatch[1],
+      comment: blockMatch[2],
+      suffix: blockMatch[3],
+    };
+  }
+  return null;
+}
+
+/**
+ * 提取围栏代码块中含有中文的纯注释行（去重），供独立批量翻译使用
+ */
+export function extractCodeBlockComments(markdown) {
+  const seen = new Set();
+  const comments = [];
+  for (const match of markdown.matchAll(FENCED_CODE_BLOCK_RE)) {
+    for (const line of match[2].split('\n')) {
+      const parsed = matchChineseCommentLine(line);
+      if (parsed && !seen.has(parsed.comment)) {
+        seen.add(parsed.comment);
+        comments.push(parsed.comment);
+      }
+    }
+  }
+  return comments;
+}
+
+/**
+ * 将代码块内已翻译的中文注释行按映射回填，保持缩进、注释符号与代码行完全不变
+ */
+export function replaceCodeBlockComments(markdown, translationMap) {
+  if (!translationMap || translationMap.size === 0) return markdown;
+  return markdown.replace(
+    FENCED_CODE_BLOCK_RE,
+    (full, openFence, body, closeFence) => {
+      const updatedBody = body
+        .split('\n')
+        .map((line) => {
+          const parsed = matchChineseCommentLine(line);
+          if (!parsed) return line;
+          const translated = translationMap.get(parsed.comment);
+          return translated !== undefined
+            ? `${parsed.prefix}${translated}${parsed.suffix}`
+            : line;
+        })
+        .join('\n');
+      return `${openFence}${updatedBody}${closeFence}`;
+    },
+  );
+}
+
 /**
  * DeepL 会把较长的占位符换行，链接的右括号就被拆开。
  * 行内代码后面多出来的空行会把句子和表格拆开，这里并回去。
@@ -566,17 +629,23 @@ function unescapeXmlFromDeepL(text) {
 /**
  * 调用 DeepL API 翻译单批文本
  */
-async function translateTexts(texts, context = '', targetLang = 'EN-US') {
+async function translateTexts(
+  texts,
+  context = '',
+  targetLang = 'EN-US',
+  { plainText = false } = {},
+) {
   if (texts.length === 0) return [];
 
   const endpoint = getDeepLEndpoint(authKey);
-  const preparedTexts = texts.map((t) => escapeXmlForDeepL(t));
+  const preparedTexts = plainText
+    ? texts
+    : texts.map((t) => escapeXmlForDeepL(t));
   const payload = {
     text: preparedTexts,
     source_lang: 'ZH',
     target_lang: targetLang,
-    tag_handling: 'xml',
-    ignore_tags: ['keep'],
+    ...(plainText ? {} : { tag_handling: 'xml', ignore_tags: ['keep'] }),
   };
   if (context) payload.context = context;
 
@@ -608,7 +677,9 @@ async function translateTexts(texts, context = '', targetLang = 'EN-US') {
           `DeepL 返回 ${data.translations ? data.translations.length : 0} 条，请求了 ${texts.length} 条`,
         );
       }
-      return data.translations.map((item) => unescapeXmlFromDeepL(item.text));
+      return data.translations.map((item) =>
+        plainText ? item.text : unescapeXmlFromDeepL(item.text),
+      );
     } catch (err) {
       if (err.tagHandling) throw err;
       console.warn(
@@ -655,9 +726,12 @@ async function translatePost(file, locale = 'en') {
   if (parsed.data.tldr && /[\u4e00-\u9fa5]/.test(parsed.data.tldr))
     metadataTexts.push(parsed.data.tldr);
 
+  const codeComments = extractCodeBlockComments(parsed.content);
+
   const charEstimate =
     chunks.reduce((acc, chunk) => acc + chunk.length, 0) +
-    metadataTexts.reduce((acc, text) => acc + text.length, 0);
+    metadataTexts.reduce((acc, text) => acc + text.length, 0) +
+    codeComments.reduce((acc, text) => acc + text.length, 0);
 
   const localizedImagePreview = localizeImagePaths(parsed.content, locale);
   const localizedImagesCount = [
@@ -667,7 +741,7 @@ async function translatePost(file, locale = 'en') {
   ].length;
 
   console.log(
-    `  - 正文 ${chunks.length} 块，frontmatter ${metadataTexts.length} 项，约 ${charEstimate} 字符${localizedImagesCount ? `，含 ${localizedImagesCount} 张语言专属配图` : ''}`,
+    `  - 正文 ${chunks.length} 块，frontmatter ${metadataTexts.length} 项${codeComments.length ? `，代码注释 ${codeComments.length} 条` : ''}，约 ${charEstimate} 字符${localizedImagesCount ? `，含 ${localizedImagesCount} 张语言专属配图` : ''}`,
   );
 
   if (isDryRun) {
@@ -752,7 +826,21 @@ async function translatePost(file, locale = 'en') {
   // 5. 清理连续 3 个及以上的换行
   restoredBody = restoredBody.replace(/\n{3,}/g, '\n\n');
 
-  // 6. 自动切换已本地化的配图路径
+  // 6. 翻译并回填代码块内的纯中文注释行
+  if (codeComments.length > 0) {
+    const translatedComments = await translateTexts(
+      codeComments,
+      fitToBytes(plainContext(parsed.content.trim()), CONTEXT_BUDGET_BYTES),
+      targetLang,
+      { plainText: true },
+    );
+    const commentMap = new Map(
+      codeComments.map((src, i) => [src, translatedComments[i]]),
+    );
+    restoredBody = replaceCodeBlockComments(restoredBody, commentMap);
+  }
+
+  // 7. 自动切换已本地化的配图路径
   restoredBody = localizeImagePaths(restoredBody, locale);
 
   // 构造目标语言 Frontmatter 对象，由 gray-matter 安全序列化，彻底杜绝 YAML 缩进格式错误

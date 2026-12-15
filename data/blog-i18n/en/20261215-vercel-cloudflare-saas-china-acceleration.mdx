@@ -28,6 +28,7 @@ tldr: >-
 sourceHash: 89b063af2a9672217b6fa50c5ec0b802ec2aa4a272dbc214228b0b7f84954404
 translatedAt: '2026-12-15T03:20:22.830Z'
 ---
+
 My blog has always been hosted on Vercel. It’s very stable for users overseas, but direct connections from mainland China are often sluggish. In the past, I left it as is for the sake of convenience, but recently I wanted to reduce latency for domestic users without having to purchase Cloudflare’s Enterprise plan just to set up custom origin rules.
 
 Before getting started, I reviewed the repository to confirm that a full migration wouldn’t solve this issue. My site runs on Next.js 15, with middleware handling `next-intl` language detection, 308 redirects for old links, and redirects for discontinued projects. The configuration also includes site-wide security headers, `next/image` AVIF transcoding, and dynamic Open Graph cards. If I switched to a purely static export, these capabilities would be lost; if I forced them into Cloudflare Workers, the bundle size would likely hit the free plan’s 3 MiB limit, and I’d end up having to pay a monthly fee.
@@ -60,13 +61,13 @@ Next, complete the following three tasks in the Cloudflare dashboard for the she
 2. Check the SSL encryption mode for this zone and set it to `Full` or `Full (Strict)`. Do not use `Flexible` under any circumstances, or Vercel’s forced HTTPS redirect will conflict with it, causing an infinite redirect loop.
 3. Open the Custom Hostnames page and set the fallback source to `blog-origin.saas-origin.example`. Wait until the status changes to “Valid,” then add `www.example.com` and select “TXT” as the certificate verification method. At the very bottom of the page, you’ll find a DCV delegation target string. Make a note of it; you’ll use it later when configuring Alibaba Cloud, which will also resolve the 90-day automatic renewal issue.
 
-| Record Location        | Host Record              | Type  | Resolution Route | Record Value                                             |
-| --------------- | --------------------- | ----- | -------- | -------------------------------------------------- |
-| Alibaba Cloud Subdomain | `_cf-custom-hostname` | TXT   | Default     | `<your-hostname-token>`                            |
-| Alibaba Cloud Subdomain | `_acme-challenge`     | CNAME | Default     | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
-| Alibaba Cloud Subdomain | `@`                   | CNAME | Overseas     | `blog-origin.saas-origin.example`                  |
-| Alibaba Cloud Subdomain      | `@`                   | CNAME | Default     | `saas.sin.fan`                                     |
-| Cloudflare Primary Domain | `www`                 | NS    | Global     | `ns1.alidns.com` and `ns2.alidns.com`               |
+| Record Location           | Host Record           | Type  | Resolution Route | Record Value                                       |
+| ------------------------- | --------------------- | ----- | ---------------- | -------------------------------------------------- |
+| Alibaba Cloud Subdomain   | `_cf-custom-hostname` | TXT   | Default          | `<your-hostname-token>`                            |
+| Alibaba Cloud Subdomain   | `_acme-challenge`     | CNAME | Default          | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
+| Alibaba Cloud Subdomain   | `@`                   | CNAME | Overseas         | `blog-origin.saas-origin.example`                  |
+| Alibaba Cloud Subdomain   | `@`                   | CNAME | Default          | `saas.sin.fan`                                     |
+| Cloudflare Primary Domain | `www`                 | NS    | Global           | `ns1.alidns.com` and `ns2.alidns.com`              |
 
 Since I also want the origin server certificate on Vercel to renew automatically every 90 days,I added a skip rule to the WAF custom rules in `saas-origin.example`. This rule skips all hosted rules, rate limits, and bot blocking when the path prefix matches `/.well-known/acme-challenge/`, and strictly limits the condition to `http.host eq "www.example.com"` to avoid affecting the shell domain’s own services.
 
@@ -106,13 +107,13 @@ I immediately disabled the third cache rule and checked the official documentati
 After reversing the order and adding an exclusion for `_rsc=` to the first caching rule along with the full outer parentheses, all three rules become effective again. Be sure not to omit the outermost parentheses in the expression, and avoid using the visual builder—save the rules directly in a plain-text editor instead.
 
 ```text
-# 规则 1（排在最前），符合缓存条件，忽略源站 Cache-Control，边缘 TTL 设 30 分钟
+# Rule 1 (placed first): eligible for cache, ignore origin Cache-Control, set Edge TTL to 30 minutes
 (http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
 
-# 规则 2（覆盖规则 1），绕过缓存
+# Rule 2 (overrides Rule 1): bypass cache
 (http.host eq "www.example.com" and http.request.uri.query contains "_rsc=")
 
-# 规则 3（覆盖规则 1），绕过缓存，配合 WAF 放行 Vercel 续签
+# Rule 3 (overrides Rule 1): bypass cache, paired with WAF Skip for Vercel certificate renewal
 (http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
 ```
 
@@ -137,11 +138,11 @@ A quick look at the China Unicom details makes it clear: the two nodes assigned 
 If you’re running a proxy program locally—especially in environments where fallback rules default to using the proxy—opening the blog directly in your browser will often route through overseas nodes, making it impossible to accurately test the actual direct connection from mainland China. I usually run `--noproxy '*'` in the terminal to verify resolution and cache status.
 
 ```bash
-# 分别核对国内阿里 DNS 与海外 DoH 分流结果
+# Check split-DNS resolution from Alibaba Cloud DNS (China) and Cloudflare DoH (overseas)
 dig @223.5.5.5 www.example.com +short
 curl -sS -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=www.example.com&type=A"
 
-# 替换成 dig 出的优选 IP，依次检查命中缓存、RSC 绕过和根路径 307
+# Replace with the preferred IP from dig, then verify cache HIT, RSC bypass, and root 307 redirect
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/zh
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 "https://www.example.com/zh?_rsc=verify123"
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 -H "RSC: 1" https://www.example.com/zh

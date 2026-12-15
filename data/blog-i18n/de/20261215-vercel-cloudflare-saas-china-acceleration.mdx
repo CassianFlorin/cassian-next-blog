@@ -29,6 +29,7 @@ tldr: >-
 sourceHash: 89b063af2a9672217b6fa50c5ec0b802ec2aa4a272dbc214228b0b7f84954404
 translatedAt: '2026-12-15T03:20:25.637Z'
 ---
+
 Mein Blog wird seit jeher bei Vercel gehostet. Der Zugriff aus dem Ausland läuft sehr stabil, doch bei einer direkten Verbindung vom chinesischen Festland aus ist es oft etwas träge. Früher habe ich aus Bequemlichkeit nichts daran geändert, bis ich kürzlich beschloss, die Verzögerung beim Zugriff aus China zu verringern, ohne dafür den Cloudflare-Enterprise-Tarif zu kaufen, um benutzerdefinierte Regeln für den Rückzugriff auf den Ursprungsserver festzulegen.
 
 Bevor ich loslegte, habe ich mir das Repository noch einmal angesehen und festgestellt, dass sich dieses Problem nicht durch eine vollständige Migration lösen lässt. Meine Website läuft auf Next.js 15. Die Middleware verwaltet die Spracherkennung `next-intl`, 308-Weiterleitungen für alte Links und Umleitungen für eingestellte Projekte. Die Konfiguration umfasst außerdem Sicherheits-Header für die gesamte Website, `next/image` AVIF-Transkodierung und dynamische OpenGraph-Karten. Bei einer Umstellung auf einen rein statischen Export würden diese Funktionen direkt verloren gehen; würde man sie zwangsweise in Cloudflare Workers unterbringen, würde die Paketgröße leicht an die 3-MiB-Obergrenze der kostenlosen Version stoßen, und letztendlich müsste man monatlich dafür bezahlen.
@@ -61,13 +62,13 @@ Führen Sie anschließend im Cloudflare-Dashboard für die Shell-Domain `saas-or
 2. Überprüfen Sie den SSL-Verschlüsselungsmodus für diese Zone und stellen Sie ihn auf `Full` oder `Full (Strict)` ein. Verwenden Sie auf keinen Fall `Flexible`, da sonst die von Vercel erzwungene HTTPS-Weiterleitung mit diesem Eintrag in eine Endlosschleife gerät.
 3. Öffnen Sie die Seite für benutzerdefinierte Hostnamen, legen Sie die Fallback-Quelle auf `blog-origin.saas-origin.example` fest und fügen Sie erst dann `www.example.com` hinzu, sobald der Status auf „Gültig“ wechselt. Wählen Sie als Zertifikatsüberprüfungsmethode „TXT“. Ganz unten auf der Seite wird eine Reihe von DCV-Delegationszielen angezeigt. Notieren Sie sich diese, damit Sie später bei der Konfiguration in Alibaba Cloud gleichzeitig die automatische Verlängerung nach 90 Tagen einrichten können.
 
-| Speicherort        | Host-Eintrag              | Typ  | Auflösungsweg | Eintragswert                                             |
-| --------------- | --------------------- | ----- | -------- | -------------------------------------------------- |
-| Alibaba Cloud-Subdomain      | `_cf-custom-hostname` | TXT   | Standard     | `<your-hostname-token>`                            |
-| Alibaba Cloud-Subdomain      | `_acme-challenge`     | CNAME | Standard     | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
-| Alibaba Cloud-Subdomain      | `@`                   | CNAME | Ausland     | `blog-origin.saas-origin.example`                  |
-| Alibaba Cloud-Subdomain      | `@`                   | CNAME | Standard     | `saas.sin.fan`                                     |
-| Hauptdomain Cloudflare | `www`                 | NS    | Global     | `ns1.alidns.com` und `ns2.alidns.com`               |
+| Speicherort             | Host-Eintrag          | Typ   | Auflösungsweg | Eintragswert                                       |
+| ----------------------- | --------------------- | ----- | ------------- | -------------------------------------------------- |
+| Alibaba Cloud-Subdomain | `_cf-custom-hostname` | TXT   | Standard      | `<your-hostname-token>`                            |
+| Alibaba Cloud-Subdomain | `_acme-challenge`     | CNAME | Standard      | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
+| Alibaba Cloud-Subdomain | `@`                   | CNAME | Ausland       | `blog-origin.saas-origin.example`                  |
+| Alibaba Cloud-Subdomain | `@`                   | CNAME | Standard      | `saas.sin.fan`                                     |
+| Hauptdomain Cloudflare  | `www`                 | NS    | Global        | `ns1.alidns.com` und `ns2.alidns.com`              |
 
 Da ich weiterhin möchte, dass das Ursprungszertifikat bei Vercel alle 90 Tage reibungslos automatisch verlängert wird,habe ich in den benutzerdefinierten WAF-Regeln unter `saas-origin.example` eine Überspringregel hinzugefügt: Wenn der Pfadpräfix mit `/.well-known/acme-challenge/` übereinstimmt, werden alle Hosting-Regeln, Ratenbegrenzungen und Bot-Blockierungen übersprungen. Dabei habe ich die Bedingung streng auf `http.host eq "www.example.com"` beschränkt, um zu vermeiden, dass der eigene Betrieb der Shell-Domain davon betroffen ist.
 
@@ -107,13 +108,13 @@ Ich habe die dritte Cache-Regel sofort deaktiviert und erst nach einem Blick in 
 Wenn man die Reihenfolge umkehrt und der ersten Cache-Regel die Ausschlusskriterien `_rsc=` sowie die vollständigen äußeren Klammern hinzufügt, werden alle drei Regeln wieder wirksam. Achten Sie darauf, die äußersten Klammern im Ausdruck auf keinen Fall wegzulassen, und vermeiden Sie den visuellen Editor – speichern Sie die Datei stattdessen direkt in einem reinen Texteditor.
 
 ```text
-# 规则 1（排在最前），符合缓存条件，忽略源站 Cache-Control，边缘 TTL 设 30 分钟
+# Regel 1 (an erster Stelle): für Cache geeignet, Origin Cache-Control ignorieren, Edge-TTL auf 30 Minuten setzen
 (http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
 
-# 规则 2（覆盖规则 1），绕过缓存
+# Regel 2 (überschreibt Regel 1): Cache umgehen
 (http.host eq "www.example.com" and http.request.uri.query contains "_rsc=")
 
-# 规则 3（覆盖规则 1），绕过缓存，配合 WAF 放行 Vercel 续签
+# Regel 3 (überschreibt Regel 1): Cache umgehen, kombiniert mit WAF-Ausnahme für Vercel-Zertifikatserneuerung
 (http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
 ```
 
@@ -138,11 +139,11 @@ Ein Blick auf die Details von China Unicom macht die Sache deutlich: Bei den bei
 Wenn lokal eine Proxy-Software läuft – insbesondere in Umgebungen, in denen die Fallback-Regeln standardmäßig den Proxy nutzen –, wird beim direkten Aufrufen des Blogs im Browser oft ein Knoten im Ausland verwendet, sodass die tatsächliche Situation einer direkten Verbindung zum Festland nicht ermittelt werden kann. Normalerweise überprüfe ich im Terminal mit dem Befehl `--noproxy '*'` den Auflösungs- und Cache-Status.
 
 ```bash
-# 分别核对国内阿里 DNS 与海外 DoH 分流结果
+# Split-DNS-Auflösung über Alibaba Cloud DNS (China) und Cloudflare DoH (Ausland) prüfen
 dig @223.5.5.5 www.example.com +short
 curl -sS -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=www.example.com&type=A"
 
-# 替换成 dig 出的优选 IP，依次检查命中缓存、RSC 绕过和根路径 307
+# Durch die per dig ermittelte Preferred-IP ersetzen und Cache-HIT, RSC-Bypass sowie Root-307 prüfen
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/zh
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 "https://www.example.com/zh?_rsc=verify123"
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 -H "RSC: 1" https://www.example.com/zh
