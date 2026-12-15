@@ -113,6 +113,17 @@ export default async function PostLayout({
   const hasScene =
     articleScene.chapters.length > 0 || articleScene.neighbours.length > 0;
 
+  const titleVisualWidth = Array.from(title).reduce(
+    (sum, ch) => sum + (ch.charCodeAt(0) > 0x2e80 ? 1.8 : 1),
+    0,
+  );
+  const titleSizeClass =
+    hasScene && titleVisualWidth > 105
+      ? 'text-[1.75rem] leading-[1.18] sm:text-4xl lg:text-[2rem] lg:leading-[1.16] xl:text-4xl'
+      : hasScene && titleVisualWidth > 62
+        ? 'text-[1.875rem] leading-[1.16] sm:text-4xl lg:text-4xl lg:leading-[1.12] xl:text-[2.75rem]'
+        : 'text-[2rem] leading-[1.15] sm:text-5xl lg:text-6xl lg:leading-[1.08]';
+
   const asideTitle =
     'type-meta border-b border-gray-900/20 pb-3 text-gray-500 dark:border-white/20 dark:text-gray-400';
 
@@ -122,7 +133,11 @@ export default async function PostLayout({
       <ReadingProgress targetId="article-body" />
       <article className="container-atelier pb-8">
         <header className="isolate pt-6 md:pt-10">
-          <div className={hasScene ? 'relative lg:min-h-[34rem]' : undefined}>
+          <div
+            className={
+              hasScene ? 'relative lg:min-h-[34rem] lg:pb-40' : undefined
+            }
+          >
             {hasScene && (
               // Sections, nearby writing and territories, behind the title.
               <ArticleOrbit
@@ -175,12 +190,12 @@ export default async function PostLayout({
                 <TextReveal
                   as="h1"
                   on="mount"
-                  className="text-[2rem] leading-[1.15] font-semibold tracking-tight text-gray-950 sm:text-5xl lg:text-6xl lg:leading-[1.08] dark:text-gray-50"
+                  className={`${titleSizeClass} font-semibold tracking-tight break-words text-gray-950 dark:text-gray-50`}
                 >
                   {title}
                 </TextReveal>
                 {summary && (
-                  <p className="type-editorial mt-6 text-xl leading-snug text-gray-600 md:text-2xl dark:text-gray-300">
+                  <p className="type-editorial mt-6 text-xl leading-snug break-words text-gray-600 md:text-2xl dark:text-gray-300">
                     {summary}
                   </p>
                 )}
