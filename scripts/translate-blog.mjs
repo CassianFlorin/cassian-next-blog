@@ -136,16 +136,77 @@ export function createPlaceholderStore() {
   let counter = 0;
 
   function store(text) {
-    const key = `___KEEP_${counter++}___`;
+    const id = counter++;
+    const key = `___KEEP_${id}___`;
     placeholders.set(key, text);
-    return `<keep id="${key}">${key}</keep>`;
+    return `<keep id="k${id}">${key}</keep>`;
   }
 
   return { placeholders, store };
 }
 
 /**
- * 保护正文中的不可翻译节点（代码块、行内代码、公式、JSX 标签、链接 URL）
+ * 扫描并替换 JSX 组件标签（<Callout ...>, </Callout>, <ErrorDisplay ... /> 等），
+ * 正确跳过引号字符串与 {...} 表达式内的 '>'，避免属性值中出现 '>' 时提前截断。
+ */
+function protectJsxComponentTags(text, store) {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const start = text.indexOf('<', i);
+    if (start === -1) {
+      out += text.slice(i);
+      break;
+    }
+    const rest = text.slice(start);
+    const openMatch = rest.match(/^<\/?([A-Z][a-zA-Z0-9]*)(?=[\s/>])/);
+    if (!openMatch) {
+      out += text.slice(i, start + 1);
+      i = start + 1;
+      continue;
+    }
+
+    let cursor = start + openMatch[0].length;
+    let quote = null;
+    let braceDepth = 0;
+    let closedAt = -1;
+
+    while (cursor < text.length) {
+      const ch = text[cursor];
+      if (quote) {
+        if (ch === '\\' && cursor + 1 < text.length) {
+          cursor += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        braceDepth++;
+      } else if (ch === '}') {
+        if (braceDepth > 0) braceDepth--;
+      } else if (ch === '>' && braceDepth === 0) {
+        closedAt = cursor;
+        break;
+      }
+      cursor++;
+    }
+
+    if (closedAt === -1) {
+      out += text.slice(i, start + 1);
+      i = start + 1;
+      continue;
+    }
+
+    out += text.slice(i, start);
+    out += store(text.slice(start, closedAt + 1));
+    i = closedAt + 1;
+  }
+  return out;
+}
+
+/**
+ * 保护正文中的不可翻译节点（代码块、行内代码、公式、pre/code、JSX 标签、链接 URL）
  */
 export function protectMarkdown(content) {
   const { placeholders, store } = createPlaceholderStore();
@@ -157,7 +218,10 @@ export function protectMarkdown(content) {
     store(match),
   );
 
-  // 2. 保护数学公式 $$ ... $$ 和 $ ... $
+  // 2. 先保护行内代码 `...`（放在公式前，避免 `$VAR` 拆断反引号）
+  protectedText = protectedText.replace(/`[^`\n]+`/g, (match) => store(match));
+
+  // 3. 保护数学公式 $$ ... $$ 和 $ ... $
   protectedText = protectedText.replace(/\$\$[\s\S]*?\$\$/g, (match) =>
     store(match),
   );
@@ -165,21 +229,25 @@ export function protectMarkdown(content) {
     store(match),
   );
 
-  // 3. 保护行内代码 `...`
-  protectedText = protectedText.replace(/`[^`\n]+`/g, (match) => store(match));
+  // 4. 整体保护 <pre>...</pre> 与 <code>...</code>，避免标签开闭分离或跨空行截断
+  protectedText = protectedText.replace(
+    /<pre\b[^>]*>[\s\S]*?<\/pre>/gi,
+    (match) => store(match),
+  );
+  protectedText = protectedText.replace(
+    /<code\b[^>]*>[\s\S]*?<\/code>/gi,
+    (match) => store(match),
+  );
 
-  // 4. 保护 MDX 中的 {' '} 空格表达式
+  // 5. 保护 MDX 中的 {' '} 空格表达式
   protectedText = protectedText.replace(/\{\s*['"]\s*['"]\s*\}/g, (match) =>
     store(match),
   );
 
-  // 5. 保护自定义 JSX 组件标签，如 <Callout ...>, </Callout>, <StepProgress ... />, <Tldr>
-  protectedText = protectedText.replace(
-    /<\/?([A-Z][a-zA-Z0-9]*)[^>]*>/g,
-    (match) => store(match),
-  );
+  // 6. 保护自定义 JSX 组件标签（支持引号与花括号嵌套）
+  protectedText = protectJsxComponentTags(protectedText, store);
 
-  // 6. 保护 HTML 标签与注释
+  // 7. 保护 HTML 标签与注释
   protectedText = protectedText.replace(/<!--[\s\S]*?-->/g, (match) =>
     store(match),
   );
@@ -188,7 +256,7 @@ export function protectMarkdown(content) {
     (match) => store(match),
   );
 
-  // 7. 保护 Markdown 链接中的 URL 路径 [text](url) -> 仅翻译 text，保持 url 占位
+  // 8. 保护 Markdown 链接中的 URL 路径 [text](url) -> 仅翻译 text，保持 url 占位
   protectedText = protectedText.replace(
     /(\[[^\]]+\])\(([^)\s]+)\)/g,
     (match, text, url) => {
@@ -200,7 +268,7 @@ export function protectMarkdown(content) {
   return { protectedText, placeholders, store };
 }
 
-const PURE_KEEP = /^<keep id="___KEEP_\d+___">___KEEP_\d+___<\/keep>$/;
+const PURE_KEEP = /^<keep id="(?:k\d+|___KEEP_\d+___)">___KEEP_\d+___<\/keep>$/;
 
 export function shouldTranslateParagraph(paragraph) {
   const trimmed = paragraph.trim();
@@ -323,7 +391,7 @@ function plainContext(text) {
 
 const HAS_ZH_RE = /[\u4e00-\u9fa5]/;
 const KEEP_TOKEN_SPLIT_RE =
-  /(<keep id="___KEEP_\d+___">___KEEP_\d+___<\/keep>)/g;
+  /(<keep id="(?:k\d+|___KEEP_\d+___)">___KEEP_\d+___<\/keep>)/g;
 
 function isKeepOrTagError(error) {
   return (
@@ -515,13 +583,20 @@ export async function translatePreservingKeeps(
 }
 
 /**
- * 将单独成行的 HTML/JSX 标签前后插入空行，使它们在按段落切分时作为独立段落被过滤，绝不送 DeepL
+ * 将单独成行的块级 HTML/JSX 标签前后插入空行（跳过围栏代码块内部，且不拆分行内 code/span/a），
+ * 使它们在按段落切分时作为独立段落被过滤，绝不送 DeepL。
  */
-function separateBlockTags(text) {
-  return text.replace(
-    /^([ \t]*<\/?(?:div|span|details|summary|table|thead|tbody|tr|th|td|pre|code|h[1-6]|[A-Z][a-zA-Z0-9]*)[^>]*>[ \t]*)$/gm,
-    '\n\n$1\n\n',
-  );
+export function separateBlockTags(text) {
+  return text
+    .split(/(```[\s\S]*?```)/g)
+    .map((chunk, index) => {
+      if (index % 2 === 1) return chunk;
+      return chunk.replace(
+        /^([ \t]*<\/?(?:div|details|summary|table|thead|tbody|tr|th|td|pre|h[1-6]|[A-Z][a-zA-Z0-9]*)[^>]*>[ \t]*)$/gm,
+        '\n\n$1\n\n',
+      );
+    })
+    .join('');
 }
 
 /**
@@ -541,13 +616,13 @@ export function restoreMarkdown(text, placeholders) {
   let restored = text.replace(/&lt;(\/?keep\b[^&]*?)&gt;/gi, '<$1>');
   const entries = [...placeholders.entries()].reverse();
 
-  // 先剥外壳再替换。外层占位符的原文里还有内层 keep，需要再剥一次。
+  // 先剥外壳再用回调替换，避免 id 属性污染与替换文本中的 $1/$$ 被误展开。
   for (let guard = 0; guard <= entries.length; guard++) {
     restored = unwrapKeeps(restored);
     let changed = false;
     for (const [key, original] of entries) {
       if (!restored.includes(key)) continue;
-      restored = restored.replaceAll(key, original);
+      restored = restored.replaceAll(key, () => original);
       changed = true;
     }
     if (!changed) break;
@@ -835,6 +910,46 @@ async function translateTexts(
   }
 }
 
+export function postprocessTranslatedMdx(
+  translatedProtectedBody,
+  placeholders,
+  locale = 'en',
+) {
+  let restoredBody = repairTranslatedProse(
+    restoreMarkdown(translatedProtectedBody, placeholders),
+    locale,
+  );
+
+  // MDX 后处理安全清洗：
+  // 1. 折叠跨行的行内标签，避免 MDX 误判为未闭合段落
+  restoredBody = restoredBody.replace(
+    /<(div|p|h[1-6]|span|summary|th|td|strong|em)([^>]*)>\s*\n\s*([^<\n]+?)\s*<\/\1>/g,
+    '<$1$2>$3</$1>',
+  );
+  // 2. 清理 div 内部多余空行，防止打断段落导致未闭合错误
+  restoredBody = restoredBody.replace(
+    /(<div[^>]*>)([\s\S]*?)(<\/div>)/g,
+    (match, open, inner, close) => {
+      if (!inner.includes('\n#') && !inner.includes('\n##')) {
+        return `${open}${inner.replace(/\n\s*\n+/g, '\n')}${close}`;
+      }
+      return match;
+    },
+  );
+
+  // 4. 清理连续闭合标签或开始标签之间的多余空行，防止在 MDX 中打断容器
+  restoredBody = restoredBody.replace(
+    /(<\/[a-zA-Z0-9]+>)[ \t]*\n\s*\n+([ \t]*<\/[a-zA-Z0-9]+>)/g,
+    '$1\n$2',
+  );
+  restoredBody = restoredBody.replace(
+    /(<[a-zA-Z0-9]+[^>]*>)[ \t]*\n\s*\n+([ \t]*<[a-zA-Z0-9]+[^>]*>)/g,
+    '$1\n$2',
+  );
+  // 5. 清理连续 3 个及以上的换行
+  return restoredBody.replace(/\n{3,}/g, '\n\n');
+}
+
 /**
  * 翻译单篇文章
  */
@@ -936,39 +1051,11 @@ async function translatePost(file, locale = 'en') {
       ? translatedMeta[metaIdx++]
       : parsed.data.tldr || '';
 
-  let restoredBody = repairTranslatedProse(
-    restoreMarkdown(translatedProtectedBody, placeholders),
+  let restoredBody = postprocessTranslatedMdx(
+    translatedProtectedBody,
+    placeholders,
     locale,
   );
-
-  // MDX 后处理安全清洗：
-  // 1. 折叠跨行的行内标签，避免 MDX 误判为未闭合段落
-  restoredBody = restoredBody.replace(
-    /<(div|p|h[1-6]|span|summary|th|td|strong|em)([^>]*)>\s*\n\s*([^<\n]+?)\s*<\/\1>/g,
-    '<$1$2>$3</$1>',
-  );
-  // 2. 清理 div 内部多余空行，防止打断段落导致未闭合错误
-  restoredBody = restoredBody.replace(
-    /(<div[^>]*>)([\s\S]*?)(<\/div>)/g,
-    (match, open, inner, close) => {
-      if (!inner.includes('\n#') && !inner.includes('\n##')) {
-        return `${open}${inner.replace(/\n\s*\n+/g, '\n')}${close}`;
-      }
-      return match;
-    },
-  );
-
-  // 4. 清理连续闭合标签或开始标签之间的多余空行，防止在 MDX 中打断容器
-  restoredBody = restoredBody.replace(
-    /(<\/[a-zA-Z0-9]+>)[ \t]*\n\s*\n+([ \t]*<\/[a-zA-Z0-9]+>)/g,
-    '$1\n$2',
-  );
-  restoredBody = restoredBody.replace(
-    /(<[a-zA-Z0-9]+[^>]*>)[ \t]*\n\s*\n+([ \t]*<[a-zA-Z0-9]+[^>]*>)/g,
-    '$1\n$2',
-  );
-  // 5. 清理连续 3 个及以上的换行
-  restoredBody = restoredBody.replace(/\n{3,}/g, '\n\n');
 
   // 6. 翻译并回填代码块内的纯中文注释行（按 30 条分批，避免触发 DeepL 单次 50 条上限）
   if (codeComments.length > 0) {
