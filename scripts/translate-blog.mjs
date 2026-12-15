@@ -883,6 +883,9 @@ async function translateTexts(
           `DeepL API responded with ${response.status} ${response.statusText}: ${errorText}`,
         );
         error.status = response.status;
+        if (response.status === 456) {
+          error.quotaExceeded = true;
+        }
         if (response.status === 400 && /Tag handling/.test(errorText)) {
           error.tagHandling = true;
         }
@@ -899,7 +902,7 @@ async function translateTexts(
         plainText ? item.text : unescapeXmlFromDeepL(item.text),
       );
     } catch (err) {
-      if (err.tagHandling) throw err;
+      if (err.tagHandling || err.quotaExceeded) throw err;
       console.warn(
         `⚠️  翻译批次失败 (第 ${attempt}/${MAX_RETRIES} 次重试): ${err.message}`,
       );
@@ -1154,8 +1157,10 @@ async function main() {
   let totalCharsAllLocales = 0;
   let totalSuccessAllLocales = 0;
   let totalAttemptedAllLocales = 0;
+  let quotaExceeded = false;
 
   for (const locale of selectedLocales) {
+    if (quotaExceeded) break;
     const targetDir = path.join(I18N_BLOG_ROOT, locale);
     const tasks = [];
 
@@ -1203,6 +1208,13 @@ async function main() {
         totalChars += res.charEstimate || 0;
         successCount++;
       } catch (err) {
+        if (err.quotaExceeded) {
+          console.error(
+            `🛑 [${locale}] DeepL 额度已耗尽（HTTP 456），在 ${file} 处立即中止剩余任务并保留已完成译文。`,
+          );
+          quotaExceeded = true;
+          break;
+        }
         console.error(
           `❌ [${locale}] 翻译文章 ${file} 失败，跳过该篇继续处理后续:`,
           err.message,
