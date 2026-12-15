@@ -499,7 +499,9 @@
     "dns": "DNS",
     "网络故障": "Network Failure",
     "3x-ui": "3x-ui",
-    "故障排查": "Troubleshooting"
+    "故障排查": "Troubleshooting",
+    "Cloudflare": "Cloudflare",
+    "cloudflare": "Cloudflare"
   },
   "seo": {
     "siteTitle": "Cassian Florin — AI Engineering · Tool Builder",

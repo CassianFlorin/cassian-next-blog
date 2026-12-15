@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 
 /**
- * 自动同步与翻译 UI 词条 (messages/zh.json -> messages/en.json)
+ * 自动同步与翻译 UI 词条 (messages/zh.json -> messages/{en,de,ja}.json)
  *
  * 功能：
- * 1. 递归比对 zh.json 与 en.json，找出英文版中缺失或为空的词条。
+ * 1. 递归比对 zh.json 与目标语言 json，找出缺失或为空的词条。
  * 2. 保护 ICU 变量（如 {count}），防止被翻译或破坏。
  * 3. 调用 DeepL API（自动适配 Free Key :fx 与 Pro Key）进行批量翻译。
- * 4. 将新翻译无缝合并回 en.json，保持原有键顺序与结构不变。
+ * 4. 将新翻译无缝合并回目标语言文件，保持原有键顺序与结构不变。
  *
  * 使用：
- *   DEEPL_AUTH_KEY="your-key:fx" node scripts/translate-messages.mjs
- *   node scripts/translate-messages.mjs --dry-run
- *   node scripts/translate-messages.mjs --force
+ *   DEEPL_AUTH_KEY="your-key:fx" node scripts/translate-messages.mjs --locale all
+ *   node scripts/translate-messages.mjs --locale de,ja --dry-run
+ *   node scripts/translate-messages.mjs --locale en --force
  */
 
 import fs from 'fs';
@@ -22,8 +22,14 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const ZH_FILE = path.join(__dirname, '../messages/zh.json');
-const EN_FILE = path.join(__dirname, '../messages/en.json');
+const MESSAGES_DIR = path.join(__dirname, '../messages');
+const ZH_FILE = path.join(MESSAGES_DIR, 'zh.json');
+
+const TARGET_LOCALES = {
+  en: 'EN-US',
+  de: 'DE',
+  ja: 'JA',
+};
 
 const BATCH_SIZE = 30; // 每次请求最多翻译 30 条文本
 const MAX_RETRIES = 3;
@@ -32,6 +38,30 @@ const MAX_RETRIES = 3;
 const args = process.argv.slice(2);
 const isDryRun = args.includes('--dry-run');
 const isForce = args.includes('--force');
+
+function getArgValue(flag) {
+  const index = args.indexOf(flag);
+  return index !== -1 && args[index + 1] ? args[index + 1] : null;
+}
+
+function parseTargetLocales(raw) {
+  if (!raw || raw === 'all') return Object.keys(TARGET_LOCALES);
+  const items = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const item of items) {
+    if (!(item in TARGET_LOCALES)) {
+      console.error(
+        `❌ 错误: 不支持的语言 "${item}"，可选值为: ${Object.keys(TARGET_LOCALES).join(', ')}, all`,
+      );
+      process.exit(1);
+    }
+  }
+  return [...new Set(items)];
+}
+
+const selectedLocales = parseTargetLocales(getArgValue('--locale'));
 
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`
@@ -42,9 +72,10 @@ if (args.includes('--help') || args.includes('-h')) {
   DEEPL_AUTH_KEY 或 DEEPL_API_KEY   DeepL API 密钥（以 :fx 结尾为免费版）
 
 选项:
-  --dry-run   仅检查并输出缺失的词条与预估字符数，不调用 DeepL API
-  --force     强制翻译所有词条（即使 en.json 中已有值）
-  --help, -h  显示此帮助信息
+  --locale <list>  目标语言（en, de, ja, 逗号分隔，或 all；默认 all）
+  --dry-run        仅检查并输出缺失的词条与预估字符数，不调用 DeepL API
+  --force          强制翻译所有词条（即使目标语言文件已有值）
+  --help, -h       显示此帮助信息
 `);
   process.exit(0);
 }
@@ -194,7 +225,7 @@ function sortLikeZh(zhObj, enObj) {
 /**
  * 调用 DeepL 批量翻译
  */
-async function translateBatch(texts) {
+async function translateBatch(texts, targetLang) {
   const endpoint = getDeepLEndpoint(authKey);
   const preparedTexts = texts.map((t) => protectVariables(t));
 
@@ -209,7 +240,7 @@ async function translateBatch(texts) {
         body: JSON.stringify({
           text: preparedTexts,
           source_lang: 'ZH',
-          target_lang: 'EN-US',
+          target_lang: targetLang,
           tag_handling: 'xml',
           ignore_tags: ['keep'],
         }),
@@ -238,27 +269,24 @@ async function translateBatch(texts) {
   }
 }
 
-async function main() {
-  console.log('🌐 开始检查 UI 词条翻译状态...');
-
-  const zhRaw = fs.readFileSync(ZH_FILE, 'utf-8');
-  const enRaw = fs.existsSync(EN_FILE)
-    ? fs.readFileSync(EN_FILE, 'utf-8')
+async function syncLocale(zhData, locale) {
+  const targetLang = TARGET_LOCALES[locale];
+  const targetFile = path.join(MESSAGES_DIR, `${locale}.json`);
+  const targetRaw = fs.existsSync(targetFile)
+    ? fs.readFileSync(targetFile, 'utf-8')
     : '{}';
+  const targetData = JSON.parse(targetRaw);
 
-  const zhData = JSON.parse(zhRaw);
-  const enData = JSON.parse(enRaw);
-
-  const missing = collectMissingEntries(zhData, enData);
+  const missing = collectMissingEntries(zhData, targetData);
 
   if (missing.length === 0) {
-    console.log('✅ 所有 UI 词条均已有英文翻译，无需同步。');
+    console.log(`✅ [${locale}] 所有 UI 词条均已完整，无需同步。`);
     return;
   }
 
   const totalChars = missing.reduce((acc, cur) => acc + cur.text.length, 0);
   console.log(
-    `📋 发现 ${missing.length} 条待翻译词条 (共约 ${totalChars} 字符)${isForce ? ' [全量强制模式]' : ''}：`,
+    `📋 [${locale} -> ${targetLang}] 发现 ${missing.length} 条待翻译词条 (共约 ${totalChars} 字符)${isForce ? ' [全量强制模式]' : ''}：`,
   );
 
   for (const item of missing.slice(0, 10)) {
@@ -269,38 +297,56 @@ async function main() {
   }
 
   if (isDryRun) {
-    console.log('\n🔍 [Dry Run] 仅检查模式完成，未修改任何文件。');
     return;
   }
 
   console.log(
-    `\n🚀 开始调用 DeepL 进行翻译 (Endpoint: ${getDeepLEndpoint(authKey)})...`,
+    `\n🚀 [${locale}] 开始调用 DeepL 进行翻译 (Endpoint: ${getDeepLEndpoint(authKey)})...`,
   );
 
-  // 分批翻译
   for (let i = 0; i < missing.length; i += BATCH_SIZE) {
     const batch = missing.slice(i, i + BATCH_SIZE);
     const textsToTranslate = batch.map((b) => b.text);
     console.log(
-      `  ⏳ 正在翻译第 ${i + 1} ~ ${Math.min(i + BATCH_SIZE, missing.length)} / ${missing.length} 条...`,
+      `  ⏳ [${locale}] 正在翻译第 ${i + 1} ~ ${Math.min(i + BATCH_SIZE, missing.length)} / ${missing.length} 条...`,
     );
 
-    const translatedTexts = await translateBatch(textsToTranslate);
+    const translatedTexts = await translateBatch(textsToTranslate, targetLang);
 
     for (let j = 0; j < batch.length; j++) {
       const entry = batch[j];
       const translated = translatedTexts[j];
-      setPathValue(enData, entry.path, translated);
+      setPathValue(targetData, entry.path, translated);
     }
   }
 
-  // 格式化排序并写回
-  const sortedEn = sortLikeZh(zhData, enData);
-  fs.writeFileSync(EN_FILE, JSON.stringify(sortedEn, null, 2) + '\n', 'utf-8');
+  const sortedTarget = sortLikeZh(zhData, targetData);
+  fs.writeFileSync(
+    targetFile,
+    JSON.stringify(sortedTarget, null, 2) + '\n',
+    'utf-8',
+  );
 
   console.log(
-    `\n🎉 翻译完成并已写入: ${path.relative(process.cwd(), EN_FILE)}`,
+    `🎉 [${locale}] 翻译完成并已写入: ${path.relative(process.cwd(), targetFile)}`,
   );
+}
+
+async function main() {
+  console.log(
+    `🌐 开始检查 UI 词条翻译状态 (目标语言: ${selectedLocales.join(', ')})...`,
+  );
+
+  const zhRaw = fs.readFileSync(ZH_FILE, 'utf-8');
+  const zhData = JSON.parse(zhRaw);
+
+  for (const locale of selectedLocales) {
+    await syncLocale(zhData, locale);
+  }
+
+  if (isDryRun) {
+    console.log('\n🔍 [Dry Run] 仅检查模式完成，未修改任何文件。');
+  }
 }
 
 main().catch((err) => {

@@ -39,15 +39,29 @@ try {
     `${S}/zh${path}`,
   );
 
-  // Translated post: reciprocal pair, each locale canonical to itself.
-  assert.deepEqual(seo.postLanguageAlternates(path, ['en']), {
+  // Translated post: reciprocal pair/group, each locale canonical to itself.
+  assert.deepEqual(seo.postLanguageAlternates(path, ['en', 'de', 'ja']), {
     'zh-CN': `${S}/zh${path}`,
     en: `${S}/en${path}`,
+    de: `${S}/de${path}`,
+    ja: `${S}/ja${path}`,
     'x-default': `${S}/zh${path}`,
   });
   assert.equal(
     seo.buildPostAlternates(path, 'en', ['en']).canonical,
     `${S}/en${path}`,
+  );
+  assert.equal(
+    seo.buildPostAlternates(path, 'de', ['en', 'de', 'ja']).canonical,
+    `${S}/de${path}`,
+  );
+  assert.equal(
+    seo.buildPostAlternates(path, 'ja', ['en', 'de', 'ja']).canonical,
+    `${S}/ja${path}`,
+  );
+  assert.equal(
+    seo.buildPostAlternates(path, 'de', ['en']).canonical,
+    `${S}/zh${path}`,
   );
   assert.equal(
     seo.buildPostAlternates(path, 'zh', ['en']).canonical,
@@ -89,10 +103,22 @@ try {
     308,
     '/en/blog/20250619-install-sdkman',
   );
+  expectRedirect(
+    '/de/blog/install-sdkman',
+    308,
+    '/de/blog/20250619-install-sdkman',
+  );
+  expectRedirect(
+    '/ja/blog/install-sdkman',
+    308,
+    '/ja/blog/20250619-install-sdkman',
+  );
   // Root keeps next-intl's language detection (temporary).
   assert.equal(run('/').status, 307);
   // Prefixed pages pass through.
   assert.notEqual(run('/zh/blog').status, 308);
+  assert.notEqual(run('/de/blog').status, 308);
+  assert.notEqual(run('/ja/blog').status, 308);
 
   console.log('seoRouting tests passed');
 } finally {

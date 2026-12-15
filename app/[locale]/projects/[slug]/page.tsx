@@ -54,7 +54,8 @@ function load(slug: string, locale: string) {
   const project = findProjectBySlug(slug);
   const entry = project && getCaseStudy(project.id);
   if (!project || !entry) return null;
-  const study = entry.content[resolveLocale(locale)];
+  const caseStudyLocale = resolveLocale(locale) === 'zh' ? 'zh' : 'en';
+  const study = entry.content[caseStudyLocale];
   return { project, entry, study };
 }
 
@@ -120,6 +121,7 @@ export default async function ProjectCaseStudyPage(props: { params: Params }) {
   if (!loaded) notFound();
   const { project, entry, study } = loaded;
   const lang = resolveLocale(locale);
+  const caseStudyLang: 'zh' | 'en' = lang === 'zh' ? 'zh' : 'en';
 
   const t = await getTranslations('projects');
   const tk = await getTranslations('knowledge');
@@ -287,7 +289,7 @@ export default async function ProjectCaseStudyPage(props: { params: Params }) {
                         href={link.href}
                         className="group inline-flex items-center gap-1.5 text-gray-950 underline-offset-4 hover:underline dark:text-gray-50"
                       >
-                        {link.label[lang]}
+                        {link.label[caseStudyLang]}
                         <span aria-hidden="true" className="text-gray-500">
                           ↗
                         </span>

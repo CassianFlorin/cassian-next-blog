@@ -15,16 +15,31 @@ on:
       - 'data/blog/**'
   workflow_dispatch:
     inputs:
+      locale:
+        description: '目标语言（all / en / de / ja）'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - en
+          - de
+          - ja
+      slug:
+        description: '仅翻译指定文章 slug（留空按增量）'
+        required: false
+        default: ''
+        type: string
+      limit:
+        description: '单次每种语言最多翻译文章篇数（留空不限）'
+        required: false
+        default: ''
+        type: string
       force:
         description: '是否强制全量翻译（即便已有翻译）'
         required: false
         default: false
         type: boolean
-      limit:
-        description: '单次最多翻译文章篇数（默认全量增量）'
-        required: false
-        default: ''
-        type: string
 
 permissions:
   contents: write
@@ -39,6 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref || github.ref }}
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -49,30 +65,61 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      # 1. 自动同步 UI 词条 (messages/zh.json -> messages/en.json)
+      # 1. 自动同步 UI 词条 (messages/zh.json -> messages/{en,de,ja}.json)
       - name: Translate UI Messages
         env:
           DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
         run: |
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then
-            node scripts/translate-messages.mjs --force
-          else
-            node scripts/translate-messages.mjs
+          ARGS="--locale all"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ARGS="--locale ${{ github.event.inputs.locale || 'all' }}"
           fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          node scripts/translate-messages.mjs $ARGS
 
-      # 2. 自动同步博客文章正文 (data/blog/*.mdx -> data/blog-i18n/en/*.mdx)
+      # 2. 自动同步博客文章正文
+      # - 手动触发：按指定 locale / slug / limit / force 执行
+      # - 自动 push / PR：英文全量增量同步；德/日语仅翻译本次变更的文章，保护免费月额度
       - name: Translate Blog Posts
         env:
           DEEPL_AUTH_KEY: ${{ secrets.DEEPL_AUTH_KEY }}
         run: |
-          ARGS=""
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then
-            ARGS="$ARGS --force"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ARGS="--locale ${{ github.event.inputs.locale || 'all' }}"
+            if [ "${{ github.event.inputs.force }}" = "true" ]; then
+              ARGS="$ARGS --force"
+            fi
+            if [ -n "${{ github.event.inputs.slug }}" ]; then
+              ARGS="$ARGS --slug ${{ github.event.inputs.slug }}"
+            fi
+            if [ -n "${{ github.event.inputs.limit }}" ]; then
+              ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"
+            fi
+            node scripts/translate-blog.mjs $ARGS
+          else
+            node scripts/translate-blog.mjs --locale en
+
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              CHANGED_FILES=$(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}...HEAD" -- 'data/blog/*.mdx' || true)
+            elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ] && [ -n "${{ github.event.before }}" ]; then
+              CHANGED_FILES=$(git diff --name-only --diff-filter=AM "${{ github.event.before }}..${{ github.sha }}" -- 'data/blog/*.mdx' || true)
+            else
+              CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r --diff-filter=AM "${{ github.sha }}" -- 'data/blog/*.mdx' || true)
+            fi
+
+            if [ -n "$CHANGED_FILES" ]; then
+              echo "$CHANGED_FILES" | while IFS= read -r file; do
+                [ -z "$file" ] && continue
+                slug=$(basename "$file" .mdx)
+                echo "Syncing de/ja for changed post: $slug"
+                node scripts/translate-blog.mjs --locale de,ja --slug "$slug"
+              done
+            else
+              echo "No changed data/blog/*.mdx files detected; skipping de/ja batch translation."
+            fi
           fi
-          if [ -n "${{ github.event.inputs.limit }}" ]; then
-            ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"
-          fi
-          node scripts/translate-blog.mjs $ARGS
 
       # 3. 校验 Contentlayer 构建（确保生成的 MDX 语法无错误）
       - name: Validate Contentlayer Build
@@ -83,7 +130,7 @@ jobs:
       - name: Check for changes
         id: git_status
         run: |
-          if [ -n "$(git status --porcelain messages/en.json data/blog-i18n)" ]; then
+          if [ -n "$(git status --porcelain messages/en.json messages/de.json messages/ja.json data/blog-i18n)" ]; then
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -95,8 +142,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add messages/en.json data/blog-i18n
-          git commit -m "chore(i18n): 自动同步英文 UI 词条与博客正文 (DeepL)"
+          git add messages/en.json messages/de.json messages/ja.json data/blog-i18n
+          git commit -m "chore(i18n): 自动同步多语言 UI 词条与博客正文 (DeepL)"
           git push
 
       # 场景 2：如果是 push 或手动触发，创建独立分支并提交新 PR
@@ -105,18 +152,18 @@ jobs:
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'chore(i18n): 自动同步英文 UI 词条与博客正文 (DeepL)'
-          title: 'chore(i18n): 自动同步英文 UI 词条与博客正文 (DeepL)'
+          commit-message: 'chore(i18n): 自动同步多语言 UI 词条与博客正文 (DeepL)'
+          title: 'chore(i18n): 自动同步多语言 UI 词条与博客正文 (DeepL)'
           body: |
             🤖 这是一个由 GitHub Actions 自动触发并生成的 PR。
 
-            - **触发原因**：检测到中文词条（`messages/zh.json`）或博客文章（`data/blog/*.mdx`）有新增/更新。
-            - **翻译引擎**：DeepL Free API。
+            - **触发原因**：检测到中文词条（`messages/zh.json`）或博客文章（`data/blog/*.mdx`）有新增/更新，或通过手动触发补翻历史文章。
+            - **翻译引擎**：DeepL API。
             - **更新目录**：
-              - `messages/en.json`
-              - `data/blog-i18n/en/*.mdx`
+              - `messages/en.json`、`messages/de.json`、`messages/ja.json`
+              - `data/blog-i18n/{en,de,ja}/*.mdx`
 
             请核对翻译内容，确认无误后点击 Merge 合并到 `main` 分支，这将自动触发 Vercel 生产环境部署。
-          branch: i18n/auto-sync-en
+          branch: i18n/auto-sync-multi
           delete-branch: true
           base: main

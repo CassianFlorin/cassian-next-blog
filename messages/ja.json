@@ -1,0 +1,598 @@
+{
+  "common": {
+    "home": "ホーム",
+    "blog": "ブログ",
+    "about": "私について",
+    "projects": "プロジェクト",
+    "tags": "タグ",
+    "knowledge": "知識マップ",
+    "search": "検索",
+    "theme": "テーマ",
+    "language": "言語",
+    "work": "作品",
+    "writing": "執筆",
+    "menu": "メニュー",
+    "close": "閉じる",
+    "primaryNav": "メインナビゲーション",
+    "knowledgeNav": "知識",
+    "skipToContent": "本文へスキップ"
+  },
+  "home": {
+    "title": "Cassian Florin",
+    "description": "AI エンジニアリングツール、開発者ワークフロー、個人の知識システムを構築しています。",
+    "hero": {
+      "lines": ["Building things.", "Mapping ideas.", "Leaving traces."],
+      "areas": ["AI Engineering", "Developer Tools", "Knowledge Systems"],
+      "explore": "探索する",
+      "summary": "ツールを作り、思考を整理し、実践の軌跡を残していく個人のデジタル空間です。",
+      "archive": {
+        "label": "CF / ARCHIVE · マウスを動かして星屑をかき分ける",
+        "entries": "記事",
+        "territories": "領域",
+        "hint": "クリックして開く"
+      }
+    },
+    "work": {
+      "title": "Work",
+      "lede": "Things I build.",
+      "description": "日々の開発から生まれたツール群。Agent、スキル、データベース、コミュニティクライアント。",
+      "all": "すべてのプロジェクト",
+      "explore": "見る",
+      "whyLabel": "なぜ作ったか"
+    },
+    "knowledge": {
+      "title": "Knowledge",
+      "lede": "Ideas are connected.",
+      "description": "各記事はいくつかの知識領域に分類されています。この図は領域同士のつながりを示します。",
+      "explore": "知識マップを見る",
+      "graphLabel": "知識領域とつながりの概要",
+      "overview": "すべての領域",
+      "notes": "{count} 件のノート",
+      "tags": "{count} 個のトピック",
+      "connections": "{count} 本のつながり",
+      "hint": "ノードにカーソルを合わせると関連先を確認できます。"
+    },
+    "writing": {
+      "title": "Writing",
+      "lede": "Recent traces.",
+      "description": "Agent 開発、システム運用、知識管理に関する現場の記録。",
+      "archive": "すべての記事",
+      "areasTitle": "探索している領域",
+      "areas": {
+        "building": {
+          "label": "Building",
+          "items": ["AI Agent", "開発者ツール"]
+        },
+        "thinking": {
+          "label": "Thinking",
+          "items": ["システム設計", "開発手法", "アーキテクチャ"]
+        },
+        "remembering": {
+          "label": "Remembering",
+          "items": ["Obsidian", "知識管理", "個人システム"]
+        }
+      }
+    },
+    "about": {
+      "title": "About",
+      "lede": "Cassian Florin",
+      "body": [
+        "ソフトウェア、AI、知識をテーマに、ツールやワークフロー、システムを作っています。",
+        "プロダクトになるものもあれば、ノートや実験のまま残るものもあります。"
+      ],
+      "focus": [
+        "AI Engineering",
+        "Developer Tools",
+        "Knowledge Systems",
+        "Independent Projects"
+      ],
+      "more": "詳しく見る",
+      "email": "Email",
+      "observatory": {
+        "label": "観測台：ひとりの開発者と、残された軌跡",
+        "hint": "ドラッグで回転 · 星やプロジェクトに触れて名前を表示 · クリックで開く",
+        "roots": ["Java", "Spring Boot", "バックエンド", "本番障害対応"],
+        "stations": [
+          {
+            "name": "全景",
+            "caption": "中心が私です。4 つの輪は関心領域、輪の上の星は書いた記事、小さな核は作ったプロジェクトです。"
+          },
+          {
+            "name": "領域",
+            "caption": "4 つの方向を上から見た図です。各リングの数字はその分野で書いた記事数を表します。"
+          },
+          {
+            "name": "原点",
+            "caption": "最下層の輪が出発点です。Java、Spring Boot、バックエンド、本番障害対応の経験が、実用的で観察しやすいツール作りの土台になっています。"
+          },
+          {
+            "name": "作品",
+            "caption": "輪の上の小さな核はプロジェクトで、それぞれの領域に配置されています。名前をクリックするとケーススタディが開きます。"
+          },
+          {
+            "name": "時間",
+            "caption": "同じ記事群を時系列の螺旋として並べ替えた視点です。上へ行くほど新しい記事になります。"
+          }
+        ],
+        "hintTouch": "上のボタンで視点切替 · 星やプロジェクトをタップして開く"
+      }
+    }
+  },
+  "blog": {
+    "readMore": "続きを読む",
+    "publishedOn": "公開日",
+    "lastModified": "最終更新",
+    "readingTime": "読了時間",
+    "tags": "タグ",
+    "relatedPosts": "関連記事",
+    "noPosts": "記事が見つかりません",
+    "previous": "前へ",
+    "next": "次へ",
+    "of": "/",
+    "allPosts": "すべての記事",
+    "viewPostsTagged": "タグ付き記事を表示",
+    "searchArticles": "記事を検索",
+    "searchPlaceholder": "記事を検索...",
+    "discussOnTwitter": "Twitter で議論する",
+    "viewOnGitHub": "GitHub で見る",
+    "backToBlog": "ブログ一覧へ戻る",
+    "tldrLabel": "一言まとめ",
+    "archive": {
+      "title": "Writing",
+      "lede": "Recent traces.",
+      "description": "Agent 開発、システム運用、知識管理に関する現場の記録。全記事を新しい順に表示しています。",
+      "count": "{year} 年以降 {count} 本の記事",
+      "browseTerritories": "領域別に探す",
+      "allTopics": "すべてのトピック"
+    },
+    "topics": {
+      "title": "トピック",
+      "lede": "Every tag, by territory.",
+      "description": "タグによって記事の所属領域が決まります。下のグループが知識領域で、汎用グループには横断的なタグをまとめています。",
+      "general": "汎用",
+      "articles": "{count} 本の記事",
+      "territory": "所属領域",
+      "openTerritory": "この領域を開く"
+    },
+    "article": {
+      "writing": "執筆",
+      "readingTime": "約 {minutes} 分",
+      "updated": "更新日",
+      "filedUnder": "領域",
+      "topics": "トピック",
+      "relatedProjects": "関連プロジェクト",
+      "citedBy": "ケーススタディで引用",
+      "sameTerritory": "同じ領域の記事",
+      "keepReading": "続けて読む",
+      "inTheMap": "知識マップ内",
+      "untranslated": "この記事は現在中国語版のみ公開されています。",
+      "readOriginal": "中国語の原文を読む",
+      "scene": {
+        "label": "CF / 03 · 記事銀河 · 点にカーソルを合わせてクリックで移動",
+        "sections": "{count} 節",
+        "neighbours": "隣接 {count} 本",
+        "territories": "{count} 領域"
+      }
+    }
+  },
+  "about": {
+    "title": "私について",
+    "description": "経歴や取り組みについての紹介"
+  },
+  "projects": {
+    "title": "プロジェクト",
+    "description": "これまで制作・参加してきたプロジェクト",
+    "viewProject": "プロジェクトを見る",
+    "viewCode": "コードを見る",
+    "learnMore": "詳しく見る",
+    "applications": "アプリ・製品",
+    "featuredProjects": "主要プロジェクト",
+    "builderEcosystem": "Builder エコシステム",
+    "openSourceParticipation": "OSS 参加",
+    "projectType": "プロジェクト",
+    "productPage": "製品ページを見る →",
+    "problem": "課題",
+    "solution": "解決策",
+    "techStack": "技術スタック",
+    "relatedPosts": "関連記事",
+    "github": "GitHub",
+    "items": {
+      "waitlight": {
+        "status": "活発に開発中 · v0.12 リリース済み",
+        "tagline": "複数のコーディング Agent 向け macOS ワークスペース",
+        "why": "複数の Agent を同時に動かすと、コードを書くことより「どの Agent が入力待ちか」タブを切り替え続ける方が疲れます。",
+        "description": "Ghostty ベースのネイティブ macOS ワークスペース。ローカルや SSH 経由で Claude Code、Codex、Gemini などを並べて動かし、待機中のペインをサイドバーで知らせます。",
+        "problem": "複数のターミナルタブに Agent が散らばると状態が分からず、SSH が切れると作業や会話が失われてしまいます。",
+        "solution": "Waitlight はペイン単位で Agent の状態を追跡し、一覧表示やワンクリック遷移、セッション復元、タスクごとの git worktree 作成を提供します。"
+      },
+      "branchlight": {
+        "status": "日常利用中 · v0.8.7 リリース済み",
+        "tagline": "静かで落ち着いて使える Git デスクトップクライアント",
+        "why": "Git で神経を使うのはコマンド入力より、ブランチ関係や差分を正確に把握し、コンフリクト解消で片側の変更を失わないことです。",
+        "description": "見やすいコミットグラフ、実用的な差分表示、慎重な 3-way マージエディタを備えた macOS 用 Git クライアント。SwiftUI/AppKit と公式 Git を駆動する Rust エンジンで構成されています。",
+        "problem": "コンフリクトマーカーの編集は誤削除しやすく、破棄や hard reset、強制 push は一度押すと戻せません。",
+        "solution": "Branchlight は公式 Git を直接呼び出し、3 ペインのマージエディタ、ハンク／行単位のステージング、復元可能な破棄、破壊的操作の明示確認を備えています。"
+      },
+      "litho": {
+        "status": "日常メイン利用 · iOS ベータ / Android 公開中",
+        "tagline": "linux.do ネイティブクライアント",
+        "why": "モバイルでも認証画面に阻まれず、ログイン状態を保ったまま快適にコミュニティを使えるべきだと考えました。",
+        "description": "linux.do 向けの非公式ネイティブクライアント（iOS は SwiftUI、Android は Compose）。Cloudflare を通過しつつログイン状態を維持し、Discourse をネイティブ描画します。",
+        "problem": "Cloudflare 配下の Discourse ではサードパーティツールが頻繁にチャレンジ画面に弾かれ、セッションを保てません。",
+        "solution": "Litho はオフスクリーンの WKWebView ゲートウェイ経由でブラウザの UA / Cookie / TLS 指紋を引き継ぎ、トピック一覧やチャット、MessageBus リアルタイム通知を実現します。"
+      },
+      "databaseCli": {
+        "status": "活発に開発中",
+        "tagline": "Agent 向けの安全なデータベース調査ツール",
+        "why": "本番トラブルの調査には実データが必要ですが、AI セッションを無防備な SQL クライアントにしてはいけません。",
+        "description": "Codex 向けの読み取り専用データベース CLI スキル。",
+        "problem": "本番調査ではスキーマ確認、安全な読み取り専用 SQL、環境間比較が必要ですが、誤って更新系を実行するリスクを避ける必要があります。",
+        "solution": "database-cli は Codex に対して、スキーマ調査、メタデータ検索、読み取り専用クエリ、安全なレコード比較をガードレール付きで提供します。"
+      },
+      "mooTool": {
+        "status": "OSS 参加",
+        "description": "開発者向けの便利なデスクトップツール集。",
+        "problem": "テキスト変換、エンコード、差分比較などの小さなローカル作業を日常的に繰り返す必要があります。",
+        "solution": "MooTool は実用的な開発補助ツールを Java デスクトップアプリにまとめており、本サイトでは開発ツール分野での OSS 参加実績として紹介しています。"
+      }
+    },
+    "caseStudy": {
+      "chapters": {
+        "why": "背景",
+        "problem": "課題",
+        "system": "システム",
+        "implementation": "実装",
+        "decisions": "設計判断",
+        "result": "結果",
+        "related": "関連"
+      },
+      "contents": "目次",
+      "projectLabel": "プロジェクト",
+      "status": "ステータス",
+      "started": "開始時期",
+      "stack": "技術スタック",
+      "links": "リンク",
+      "work": "作品",
+      "relatedNodes": "知識領域",
+      "relatedArticles": "関連記事",
+      "sameTerritory": "同じ領域の記事",
+      "previous": "前へ",
+      "next": "次へ",
+      "systemLabel": "{project} のシステム階層（上から下）"
+    },
+    "index": {
+      "title": "Work",
+      "lede": "Things I build.",
+      "description": "日々のエンジニアリングから生まれたツール群。背景、仕組み、意思決定をそれぞれケーススタディとしてまとめています。",
+      "caseStudies": "ケーススタディ",
+      "ecosystem": "エコシステム & OSS",
+      "readCaseStudy": "ケーススタディを読む",
+      "visit": "開く",
+      "orbitHint": "ドラッグで回転 · プロジェクトに触れて概要と技術構成を表示 · クリックで詳細へ"
+    }
+  },
+  "knowledge": {
+    "title": "Knowledge",
+    "description": "記事、タグ、知識ノートのつながりからサイト全体の文脈を探索できます。",
+    "graphLabel": "分類別知識マップ",
+    "stats": "{categories} 大分類 · {posts} 記事 · {tags} タグ",
+    "searchGraph": "グラフ検索",
+    "searchPlaceholder": "記事やタグを検索...",
+    "mapHint": "大分類が知識の軸を示し、その周囲にタグと記事が並びます。ホバーで直接の関連を確認、クリックで詳細を開きます。",
+    "legendCategories": "大分類",
+    "legendPosts": "記事",
+    "legendTags": "タグ",
+    "categoryNode": "知識カテゴリ",
+    "postNode": "記事ノード",
+    "tagNode": "タグノード",
+    "connections": "{count} 本のつながり",
+    "openNode": "ノードを開く",
+    "noMatches": "一致するノードがありません",
+    "searchHint": "別のキーワードを試すか、検索をクリアして全体を表示してください。",
+    "exploreDesc": "この記事に関連するタグと周辺記事を探索します。",
+    "openFullGraph": "全体グラフを開く",
+    "lede": "Ideas are connected.",
+    "mapDescription": "各記事はタグによっていくつかの領域へ整理されています。全体マップを眺めることも、1 つの領域に集中して見ることもできます。",
+    "modeLabel": "マップモード",
+    "modeExplore": "探索",
+    "modeFocus": "フォーカス",
+    "exploreHint": "ドラッグ・ズーム・ホバーで探索。領域ノードをクリックするとフォーカスします。",
+    "territories": "領域",
+    "filterLabel": "領域でグラフを絞り込む",
+    "filterAll": "すべて",
+    "nodeLabel": "領域",
+    "backToMap": "知識マップへ戻る",
+    "articles": "{count} 本の記事",
+    "notesCount": "{count} 件のノート",
+    "topics": "{count} 個のトピック",
+    "projects": "{count} 件のプロジェクト",
+    "connectionsCount": "{count} 本のつながり",
+    "sectionProjects": "プロジェクト",
+    "sectionArticles": "記事",
+    "sectionNotes": "ノート",
+    "sectionTopics": "トピック",
+    "sectionRelated": "関連領域",
+    "shared": "共通 {count} 件",
+    "noArticles": "この領域にはまだ記事がありません。",
+    "localGraphLabel": "{node} と関連する領域",
+    "otherTerritories": "その他の領域",
+    "focusNode": "{node} にフォーカス",
+    "nodes": {
+      "ai-agent": {
+        "label": "AI / Agent",
+        "description": "コーディング Agent、AI ワークフロー、関連ツール。"
+      },
+      "tools": {
+        "label": "開発者ツール",
+        "description": "CLI、エディタ、Git、日々の開発ユーティリティ。"
+      },
+      "knowledge-workflow": {
+        "label": "知識システム",
+        "description": "ノート術、Obsidian、知識グラフとパブリッシング。"
+      },
+      "engineering": {
+        "label": "開発手法",
+        "description": "設計、トラブルシューティング、検証と開発習慣。"
+      },
+      "devops": {
+        "label": "インフラ",
+        "description": "サーバー、ネットワーク、Docker、NAS と運用。"
+      },
+      "languages": {
+        "label": "言語・プラットフォーム",
+        "description": "プログラミング言語、フレームワーク、基盤メモ。"
+      },
+      "projects": {
+        "label": "プロダクト",
+        "description": "公開アプリ、OSS 活動、プロダクト設計の記録。"
+      },
+      "data-integration": {
+        "label": "データ",
+        "description": "データ分析、連携、データ基盤。"
+      }
+    },
+    "statConnections": "つながり",
+    "universeHint": "ドラッグで回転 · ピンチまたは Ctrl + スクロールで拡大縮小 · 領域や記事をクリック",
+    "universeTerritoryHint": "ドラッグで回転 · 別の領域や記事をクリックして移動",
+    "matches": "{count} 件一致"
+  },
+  "footer": {
+    "copyright": "All rights reserved",
+    "poweredBy": "Powered by Next.js",
+    "about": "私について",
+    "privacy": "プライバシーポリシー",
+    "contact": "お問い合わせ"
+  },
+  "search": {
+    "placeholder": "記事を検索...",
+    "noResults": "該当する結果が見つかりません",
+    "searchResults": "検索結果"
+  },
+  "theme": {
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
+    "toggle": "テーマ"
+  },
+  "tags": {
+    "随笔": "エッセイ",
+    "开端": "始まり",
+    "Git": "Git",
+    "git": "Git",
+    "开发习惯": "開発習慣",
+    "测试": "テスト",
+    "自动化": "自動化",
+    "新功能": "新機能",
+    "解决方案": "解決策",
+    "AI": "AI",
+    "Cursor": "Cursor",
+    "Manus": "Manus",
+    "开发工具": "開発ツール",
+    "效率提升": "生産性向上",
+    "Java": "Java",
+    "IntelliJ IDEA": "IntelliJ IDEA",
+    "技术分享": "技術共有",
+    "工具类": "ユーティリティ",
+    "验证": "検証",
+    "SDKMAN": "SDKMAN",
+    "随笔记录": "メモ",
+    "反思": "振り返り",
+    "工作": "仕事",
+    "心情随笔": "雑記",
+    "java": "Java",
+    "sdkman": "SDKMAN",
+    "intellij-idea": "IntelliJ IDEA",
+    "ai": "AI",
+    "cursor": "Cursor",
+    "manus": "Manus",
+    "Contributors": "Contributors",
+    "contributors": "Contributors",
+    "GitHub": "GitHub",
+    "github": "GitHub",
+    "Tools": "ツール",
+    "tools": "ツール",
+    "Open Source": "Open Source",
+    "open-source": "Open Source",
+    "MooTool": "MooTool",
+    "mootool": "MooTool",
+    "Diff": "Diff",
+    "diff": "Diff",
+    "神策数据": "Sensors Data",
+    "JavaScript": "JavaScript",
+    "javascript": "JavaScript",
+    "MDX": "MDX",
+    "mdx": "MDX",
+    "Guide": "ガイド",
+    "guide": "ガイド",
+    "Tips": "Tips",
+    "tips": "Tips",
+    "Agent": "Agent",
+    "agent": "Agent",
+    "OpenClaw": "OpenClaw",
+    "openclaw": "OpenClaw",
+    "Hermes": "Hermes",
+    "hermes": "Hermes",
+    "工具对比": "ツール比較",
+    "架构设计": "アーキテクチャ設計",
+    "Harness Engineering": "Harness Engineering",
+    "harness-engineering": "Harness Engineering",
+    "工程方法论": "開発手法",
+    "工程效率": "開発効率",
+    "traefik": "Traefik",
+    "docker": "Docker",
+    "reverse-proxy": "リバースプロキシ",
+    "devops": "DevOps",
+    "Obsidian": "Obsidian",
+    "obsidian": "Obsidian",
+    "CodeGraph": "CodeGraph",
+    "codegraph": "CodeGraph",
+    "个人知识管理": "個人知識管理",
+    "工作流": "ワークフロー",
+    "Codex": "Codex",
+    "CLI": "CLI",
+    "中转站": "API リレー",
+    "排错": "トラブルシュート",
+    "codex": "Codex",
+    "cli": "CLI",
+    "SEO": "SEO",
+    "seo": "SEO",
+    "nextjs": "Next.js",
+    "i18n": "i18n",
+    "Vercel": "Vercel",
+    "vercel": "Vercel",
+    "GEO": "GEO",
+    "geo": "GEO",
+    "Linux": "Linux",
+    "linux": "Linux",
+    "数据恢复": "データ復旧",
+    "Docker": "Docker",
+    "ext4": "ext4",
+    "photorec": "photorec",
+    "SQLite": "SQLite",
+    "sqlite": "SQLite",
+    "运维": "運用",
+    "事故复盘": "障害振り返り",
+    "产品设计": "プロダクト設計",
+    "桌面宠物": "デスクトップペット",
+    "macOS": "macOS",
+    "macos": "macOS",
+    "Roam": "Roam",
+    "roam": "Roam",
+    "独立开发": "個人開発",
+    "CUPS": "CUPS",
+    "cups": "CUPS",
+    "打印机": "プリンター",
+    "NAS": "NAS",
+    "nas": "NAS",
+    "飞牛": "fnOS",
+    "Debian": "Debian",
+    "debian": "Debian",
+    "驱动": "ドライバ",
+    "Tailscale": "Tailscale",
+    "tailscale": "Tailscale",
+    "DNS": "DNS",
+    "dns": "DNS",
+    "网络故障": "ネットワーク障害",
+    "3x-ui": "3x-ui",
+    "故障排查": "トラブルシュート",
+    "Cloudflare": "Cloudflare",
+    "cloudflare": "Cloudflare"
+  },
+  "seo": {
+    "siteTitle": "Cassian Florin — AI Engineering · Tool Builder",
+    "siteDescription": "Cassian Florin は AI エンジニアリングツール、開発者ワークフロー、知識システムを構築しています。",
+    "blogTitle": "執筆",
+    "blogDescription": "AI Agent、開発者ツール、セルフホスト基盤、知識システムに関する実践ノート一覧です。",
+    "blogPageTitle": "すべての記事 · {page} ページ目",
+    "tagsTitle": "トピック",
+    "tagsDescription": "サイト内の全タグを知識領域ごとに整理して掲載しています。",
+    "tagTitle": "{tag} · トピック",
+    "tagDescription": "「{tag}」タグが付いた全 {count} 件の記事とノート。",
+    "tagPageTitle": "タグ: {tag} · {page} ページ目",
+    "aboutTitle": "私について",
+    "aboutDescription": "ソフトウェア、AI、知識をテーマにツールやシステムを構築している Cassian Florin の紹介。",
+    "projectsTitle": "作品",
+    "projectsDescription": "Waitlight、Branchlight、Litho、database-cli など、制作プロジェクトのケーススタディ一覧。",
+    "knowledgeTitle": "知識マップ",
+    "knowledgeDescription": "Cassian Florin の記事同士のつながりを探索できるインタラクティブな知識マップです。",
+    "breadcrumbHome": "ホーム",
+    "breadcrumbBlog": "ブログ",
+    "breadcrumbTags": "トピック",
+    "knowledgeNodeTitle": "{node} · 知識マップ",
+    "knowledgeNodeDescription": "{node}: {description} 知識マップ内の {articles} 本の記事と {topics} 個のトピック。",
+    "projectCaseTitle": "{project} · ケーススタディ",
+    "projectCaseDescription": "{project}: {summary} 開発した理由、システム構成、設計上の判断。",
+    "privacyTitle": "プライバシーポリシー",
+    "privacyDescription": "cassianflorin.com におけるアクセス解析、Google AdSense Cookie およびローカル設定の取り扱いについて。"
+  },
+  "privacy": {
+    "title": "プライバシーポリシー",
+    "updated": "最終更新 · 2026-09-28",
+    "intro": "本サイトはアカウント機能を持たない個人サイトであり、個人情報の入力を求めることはありません。閲覧時に収集されるデータや Cookie の扱い、オプトアウト方法を以下に記します。",
+    "sections": [
+      {
+        "heading": "アクセス解析",
+        "body": [
+          "アクセス解析には Cookie を使用しない Vercel Web Analytics を利用しています。記録されるのはページパス、リファラー、国・地域、ブラウザやデバイス種別などの集計データのみで、個人を特定することはありません。"
+        ],
+        "links": [
+          {
+            "label": "Vercel Web Analytics プライバシーポリシー",
+            "href": "https://vercel.com/docs/analytics/privacy-policy"
+          }
+        ]
+      },
+      {
+        "heading": "広告と Cookie",
+        "body": [
+          "本サイトでは Google AdSense により広告を表示しています。Google を含む第三者配信事業者は、本サイトや他サイトへの過去のアクセス情報に基づき Cookie を使用して広告を配信します。",
+          "広告 Cookie を使用することで、Google やパートナーは利用者のアクセス履歴に応じた適切な広告を表示できます。",
+          "パーソナライズ広告は Google 広告設定または aboutads.info からいつでも無効化できます。"
+        ],
+        "links": [
+          {
+            "label": "Google 広告設定",
+            "href": "https://adssettings.google.com"
+          },
+          {
+            "label": "aboutads.info オプトアウト",
+            "href": "https://www.aboutads.info/choices"
+          },
+          {
+            "label": "Google によるパートナーサイトデータの利用方法",
+            "href": "https://policies.google.com/technologies/partner-sites"
+          }
+        ]
+      },
+      {
+        "heading": "ローカルに保存される設定",
+        "body": [
+          "ライト／ダークテーマの選択はブラウザの localStorage に、言語設定は NEXT_LOCALE という Cookie に保存されます。表示設定を記憶するためだけに使用され、第三者へ送信されることはありません。"
+        ],
+        "links": []
+      },
+      {
+        "heading": "外部リンク",
+        "body": [
+          "記事内には外部サイトへのリンクが含まれます。外部サイトへ移動した後のデータ処理は、移動先サイトのポリシーに従います。"
+        ],
+        "links": []
+      },
+      {
+        "heading": "お問い合わせ",
+        "body": [
+          "本ポリシーやサイト内容についてご質問がある場合は、メールにてご連絡ください。"
+        ],
+        "links": [],
+        "email": true
+      },
+      {
+        "heading": "ポリシーの変更",
+        "body": [
+          "利用サービスに変更が生じた場合は本ポリシーを更新し、ページ上部の更新日をあわせて変更します。"
+        ],
+        "links": []
+      }
+    ]
+  }
+}

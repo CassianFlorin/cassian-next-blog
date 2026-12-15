@@ -1,0 +1,603 @@
+{
+  "common": {
+    "home": "Startseite",
+    "blog": "Blog",
+    "about": "Über mich",
+    "projects": "Projekte",
+    "tags": "Themen",
+    "knowledge": "Wissenskarte",
+    "search": "Suche",
+    "theme": "Design",
+    "language": "Sprache",
+    "work": "Arbeiten",
+    "writing": "Texte",
+    "menu": "Menü",
+    "close": "Schließen",
+    "primaryNav": "Hauptnavigation",
+    "knowledgeNav": "Wissen",
+    "skipToContent": "Zum Inhalt springen"
+  },
+  "home": {
+    "title": "Cassian Florin",
+    "description": "Ich entwickle KI-Engineering-Tools, Entwickler-Workflows und Wissenssysteme für fundierte Softwarearbeit.",
+    "hero": {
+      "lines": ["Building things.", "Mapping ideas.", "Leaving traces."],
+      "areas": ["AI Engineering", "Developer Tools", "Knowledge Systems"],
+      "explore": "Entdecken",
+      "summary": "Ein persönlicher digitaler Raum, um Werkzeuge zu bauen, Gedanken zu ordnen und Spuren zu hinterlassen.",
+      "archive": {
+        "label": "CF / ARCHIVE · Maus bewegen, um den Sternenstaub zu teilen",
+        "entries": "Einträge",
+        "territories": "Bereiche",
+        "hint": "zum Öffnen klicken"
+      }
+    },
+    "work": {
+      "title": "Work",
+      "lede": "Things I build.",
+      "description": "Werkzeuge aus dem Ingenieuralltag: Agents, Skills, Datenbanken und Community-Clients.",
+      "all": "Alle Projekte",
+      "explore": "Ansehen",
+      "whyLabel": "Warum"
+    },
+    "knowledge": {
+      "title": "Knowledge",
+      "lede": "Ideas are connected.",
+      "description": "Jeder Artikel gehört zu wenigen Wissensbereichen. Diese Karte zeigt, wie sie sich überschneiden.",
+      "explore": "Wissenskarte öffnen",
+      "graphLabel": "Übersicht der Wissensbereiche und ihrer Verbindungen",
+      "overview": "Alle Bereiche",
+      "notes": "{count, plural, one {# Notiz} other {# Notizen}}",
+      "tags": "{count, plural, one {# Thema} other {# Themen}}",
+      "connections": "{count, plural, one {# Verbindung} other {# Verbindungen}}",
+      "hint": "Knoten berühren oder fokussieren, um seine Verbindungen zu sehen."
+    },
+    "writing": {
+      "title": "Writing",
+      "lede": "Recent traces.",
+      "description": "Praxisnotizen zu Agent-Entwicklung, Systembetrieb und Wissensmanagement.",
+      "archive": "Gesamtes Archiv",
+      "areasTitle": "Themenfelder",
+      "areas": {
+        "building": {
+          "label": "Building",
+          "items": ["KI-Agents", "Entwicklertools"]
+        },
+        "thinking": {
+          "label": "Thinking",
+          "items": ["Systemdesign", "Engineering", "Architektur"]
+        },
+        "remembering": {
+          "label": "Remembering",
+          "items": ["Obsidian", "Wissensmanagement", "Persönliche Systeme"]
+        }
+      }
+    },
+    "about": {
+      "title": "About",
+      "lede": "Cassian Florin",
+      "body": [
+        "Ich entwickle Werkzeuge, Workflows und Systeme rund um Software, KI und Wissen.",
+        "Manches wird ein Produkt, manches eine Notiz, manches bleibt ein Experiment."
+      ],
+      "focus": [
+        "AI Engineering",
+        "Developer Tools",
+        "Knowledge Systems",
+        "Independent Projects"
+      ],
+      "more": "Mehr über mich",
+      "email": "E-Mail",
+      "observatory": {
+        "label": "Observatorium: eine Person und ihre hinterlassenen Spuren",
+        "hint": "Ziehen zum Drehen · Stern oder Projekt für Namen berühren · Klicken zum Öffnen",
+        "roots": [
+          "Java",
+          "Spring Boot",
+          "Backend-Systeme",
+          "Produktions-Debugging"
+        ],
+        "stations": [
+          {
+            "name": "Überblick",
+            "caption": "Im Zentrum bin ich. Die vier Ringe stehen für meine Arbeitsfelder; Sterne darauf sind Artikel, kleine Kerne sind gebaute Projekte."
+          },
+          {
+            "name": "Fokus",
+            "caption": "Die vier Richtungen von oben. Die Zahl hinter jedem Ring zeigt die Anzahl der Artikel in diesem Bereich."
+          },
+          {
+            "name": "Wurzeln",
+            "caption": "Der unterste Ring zeigt meinen Ausgangspunkt: Java, Spring Boot, Backend-Systeme und Produktions-Debugging. Deshalb sind meine Werkzeuge pragmatisch und beobachtbar."
+          },
+          {
+            "name": "Projekte",
+            "caption": "Die kleinen Kerne auf den Ringen sind Projekte in ihrem jeweiligen Themenfeld. Ein Klick öffnet die Fallstudie."
+          },
+          {
+            "name": "Zeit",
+            "caption": "Dieselben Texte anders gelesen: chronologisch als Spirale geordnet, die neuesten ganz oben."
+          }
+        ],
+        "hintTouch": "Oben eine Ansicht wählen · Stern oder Projekt zum Öffnen antippen"
+      }
+    }
+  },
+  "blog": {
+    "readMore": "Weiterlesen",
+    "publishedOn": "Veröffentlicht am",
+    "lastModified": "Zuletzt geändert",
+    "readingTime": "Lesezeit",
+    "tags": "Schlagwörter",
+    "relatedPosts": "Verwandte Beiträge",
+    "noPosts": "Keine Beiträge gefunden",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "of": "von",
+    "allPosts": "Alle Beiträge",
+    "viewPostsTagged": "Beiträge mit Schlagwort",
+    "searchArticles": "Artikel durchsuchen",
+    "searchPlaceholder": "Artikel suchen...",
+    "discussOnTwitter": "Auf Twitter diskutieren",
+    "viewOnGitHub": "Auf GitHub ansehen",
+    "backToBlog": "Zurück zum Blog",
+    "tldrLabel": "Kurzfassung",
+    "archive": {
+      "title": "Writing",
+      "lede": "Recent traces.",
+      "description": "Praxisnotizen zu Agent-Entwicklung, Systembetrieb und Wissensmanagement. Alle Artikel chronologisch absteigend.",
+      "count": "{count, plural, one {# Artikel} other {# Artikel}} seit {year}",
+      "browseTerritories": "Nach Bereichen stöbern",
+      "allTopics": "Alle Themen"
+    },
+    "topics": {
+      "title": "Themen",
+      "lede": "Every tag, by territory.",
+      "description": "Schlagwörter ordnen alle Artikel ein. Jede Gruppe unten ist ein Wissensbereich; unter Allgemein liegen breite Begriffe.",
+      "general": "Allgemein",
+      "articles": "{count, plural, one {# Artikel} other {# Artikel}}",
+      "territory": "Bereich",
+      "openTerritory": "Bereich öffnen"
+    },
+    "article": {
+      "writing": "Texte",
+      "readingTime": "{minutes} Min. Lesezeit",
+      "updated": "Aktualisiert am",
+      "filedUnder": "Bereich",
+      "topics": "Themen",
+      "relatedProjects": "Verwandte Projekte",
+      "citedBy": "In Fallstudie zitiert",
+      "sameTerritory": "Aus demselben Bereich",
+      "keepReading": "Weiterlesen",
+      "inTheMap": "Auf der Wissenskarte",
+      "untranslated": "Dieser Artikel ist derzeit nur auf Chinesisch verfügbar.",
+      "readOriginal": "Chinesisches Original lesen",
+      "scene": {
+        "label": "CF / 03 · Artikel-Galaxie · Punkt berühren, klicken zum Öffnen",
+        "sections": "{count} Abschnitte",
+        "neighbours": "{count} benachbart",
+        "territories": "{count} Bereiche"
+      }
+    }
+  },
+  "about": {
+    "title": "Über mich",
+    "description": "Mehr über mich und meine Arbeit"
+  },
+  "projects": {
+    "title": "Projekte",
+    "description": "Einige Projekte, an denen ich gearbeitet habe",
+    "viewProject": "Projekt ansehen",
+    "viewCode": "Code ansehen",
+    "learnMore": "Mehr erfahren",
+    "applications": "Apps & Produkte",
+    "featuredProjects": "Ausgewählte Projekte",
+    "builderEcosystem": "Builder-Ökosystem",
+    "openSourceParticipation": "Open-Source-Beiträge",
+    "projectType": "Projekt",
+    "productPage": "Produktseite öffnen →",
+    "problem": "Problem",
+    "solution": "Lösung",
+    "techStack": "Tech-Stack",
+    "relatedPosts": "Verwandte Artikel",
+    "github": "GitHub",
+    "items": {
+      "waitlight": {
+        "status": "Aktiv · v0.12 veröffentlicht",
+        "tagline": "Ein macOS-Arbeitsbereich für Coding-Agents",
+        "why": "Wenn mehrere Agents laufen, kostet nicht der Code die Kraft, sondern das ständige Tab-Wechseln, um zu sehen, wer auf dich wartet.",
+        "description": "Nativer macOS-Arbeitsbereich auf Basis von Ghostty für Claude Code, Codex, Gemini und andere Coding-Agents, lokal oder per SSH, mit Status-Sidebar.",
+        "problem": "Mehrere Agents verteilen sich über Terminal-Tabs ohne Statusübersicht; bricht SSH ab, verschwindet der Agent mitsamt Kontext.",
+        "solution": "Waitlight verfolgt jeden Agent pro Pane, bietet eine Agent-Übersicht, stellt Sitzungen wieder her und legt für Aufgaben eigene Git-Worktrees an."
+      },
+      "branchlight": {
+        "status": "Im täglichen Einsatz · v0.8.7 veröffentlicht",
+        "tagline": "Ein ruhigerer Git-Desktop-Client",
+        "why": "An Git sind nicht die Befehle schwer, sondern Zweige, Diffs und Konflikte sauber aufzulösen, ohne eine Seite zu verlieren.",
+        "description": "Ein macOS-Git-Client mit klarem Commit-Graphen, präzisen Diffs und Drei-Wege-Merge-Editor; SwiftUI/AppKit über einer Rust-Engine für offizielles Git.",
+        "problem": "Konfliktmarker führen leicht zu versehentlichen Löschungen; Hard-Resets oder Force-Pushes sind unumkehrbar.",
+        "solution": "Branchlight steuert das offizielle Git direkt und bietet einen Drei-Spalten-Merge-Editor, Hunk- und Zeilen-Staging sowie Sicherheitsabfragen."
+      },
+      "litho": {
+        "status": "Täglich im Einsatz · iOS-Beta / Android veröffentlicht",
+        "tagline": "Nativer Client für linux.do",
+        "why": "Eine Community verdient auf dem Smartphone eine native, angemeldete Nutzung statt ständiger Prüfseiten.",
+        "description": "Nativer Drittanbieter-Client für linux.do (SwiftUI auf iOS, Compose auf Android), der Discourse nativ darstellt und Cloudflare-Sessions hält.",
+        "problem": "Discourse hinter Cloudflare blockiert klassische Dritt-Clients häufig mit Challenge-Seiten und verliert die Anmeldung.",
+        "solution": "Litho leitet Anfragen über ein Offscreen-WKWebView-Gateway mit Browser-Fingerprint und bietet eine vollständige native Oberfläche inklusive Echtzeit-Benachrichtigungen."
+      },
+      "databaseCli": {
+        "status": "Aktiv in Entwicklung",
+        "tagline": "Sichere Datenbank-Analyse für Agents",
+        "why": "Produktions-Debugging braucht echte Daten, darf eine KI-Sitzung aber nie in einen ungeschützten SQL-Client verwandeln.",
+        "description": "Schreibgeschützter Datenbank-CLI-Skill für Codex.",
+        "problem": "Bei der Fehlersuche braucht man Schema-Einblicke, sicheres Read-only-SQL und Umgebungsvergleiche ohne Schreibgefahr.",
+        "solution": "database-cli gibt Codex einen kontrollierten Workflow für Schema-Suche, schreibgeschützte Abfragen und Umgebungsvergleiche mit Leitplanken."
+      },
+      "mooTool": {
+        "status": "Open-Source-Beitrag",
+        "description": "Praktische Werkzeugsammlung für Entwickler.",
+        "problem": "Im Alltag braucht man immer wieder kleine lokale Helfer für Text, Encoding und Diffs.",
+        "solution": "MooTool bündelt nützliche Entwicklerwerkzeuge in einer Java-Desktop-App."
+      }
+    },
+    "caseStudy": {
+      "chapters": {
+        "why": "Warum",
+        "problem": "Problem",
+        "system": "System",
+        "implementation": "Umsetzung",
+        "decisions": "Entscheidungen",
+        "result": "Ergebnis",
+        "related": "Verknüpfungen"
+      },
+      "contents": "Inhalt",
+      "projectLabel": "Projekt",
+      "status": "Status",
+      "started": "Gestartet",
+      "stack": "Tech-Stack",
+      "links": "Links",
+      "work": "Arbeiten",
+      "relatedNodes": "Wissensbereiche",
+      "relatedArticles": "Dazu geschrieben",
+      "sameTerritory": "Aus denselben Bereichen",
+      "previous": "Vorheriges",
+      "next": "Nächstes",
+      "systemLabel": "Systemschichten von {project}, von oben nach unten"
+    },
+    "index": {
+      "title": "Work",
+      "lede": "Things I build.",
+      "description": "Werkzeuge aus dem Ingenieuralltag. Zu jedem Projekt gibt es eine Fallstudie zu Motivation, Aufbau und Abwägungen.",
+      "caseStudies": "Fallstudien",
+      "ecosystem": "Ökosystem & Open Source",
+      "readCaseStudy": "Fallstudie lesen",
+      "visit": "Öffnen",
+      "orbitHint": "Ziehen zum Drehen · Projekt berühren für Story & Stack · Klicken für Fallstudie"
+    }
+  },
+  "knowledge": {
+    "title": "Knowledge",
+    "description": "Entdecke, wie Artikel, Themen und Notizen auf dieser Seite miteinander verbunden sind.",
+    "graphLabel": "Kategorisierte Wissenskarte",
+    "stats": "{categories} Kategorien · {posts} Artikel · {tags} Themen",
+    "searchGraph": "Graph durchsuchen",
+    "searchPlaceholder": "Artikel oder Themen suchen...",
+    "mapHint": "Kategorien bilden die Hauptachsen; Themen und Artikel gruppieren sich darum. Berühren zeigt direkte Bezüge, Klicken öffnet Details.",
+    "legendCategories": "Kategorien",
+    "legendPosts": "Artikel",
+    "legendTags": "Themen",
+    "categoryNode": "Wissenskategorie",
+    "postNode": "Artikelknoten",
+    "tagNode": "Themenknoten",
+    "connections": "{count, plural, one {# Verbindung} other {# Verbindungen}}",
+    "openNode": "Knoten öffnen",
+    "noMatches": "Keine passenden Knoten",
+    "searchHint": "Anderes Stichwort versuchen oder Suche leeren.",
+    "exploreDesc": "Verknüpfte Themen und verwandte Artikel zu diesem Beitrag entdecken.",
+    "openFullGraph": "Vollständigen Graphen öffnen",
+    "lede": "Ideas are connected.",
+    "mapDescription": "Jeder Artikel wird über seine Tags wenigen Bereichen zugeordnet. Erkunde den gesamten Graphen oder fokussiere einen Bereich.",
+    "modeLabel": "Kartenmodus",
+    "modeExplore": "Erkunden",
+    "modeFocus": "Fokus",
+    "exploreHint": "Ziehen, zoomen, berühren. Bereich anklicken zum Fokussieren.",
+    "territories": "Bereiche",
+    "filterLabel": "Graph nach Bereich filtern",
+    "filterAll": "Alle",
+    "nodeLabel": "Bereich",
+    "backToMap": "Zurück zur Karte",
+    "articles": "{count, plural, one {# Artikel} other {# Artikel}}",
+    "notesCount": "{count, plural, one {# Notiz} other {# Notizen}}",
+    "topics": "{count, plural, one {# Thema} other {# Themen}}",
+    "projects": "{count, plural, one {# Projekt} other {# Projekte}}",
+    "connectionsCount": "{count, plural, one {# Verbindung} other {# Verbindungen}}",
+    "sectionProjects": "Projekte",
+    "sectionArticles": "Artikel",
+    "sectionNotes": "Notizen",
+    "sectionTopics": "Themen",
+    "sectionRelated": "Verwandte Bereiche",
+    "shared": "{count, plural, one {# gemeinsamer Beitrag} other {# gemeinsame Beiträge}}",
+    "noArticles": "Hier gibt es noch keine Einträge.",
+    "localGraphLabel": "{node} und verbundene Bereiche",
+    "otherTerritories": "Weitere Bereiche",
+    "focusNode": "Auf {node} fokussieren",
+    "nodes": {
+      "ai-agent": {
+        "label": "KI / Agents",
+        "description": "Coding-Agents, KI-Workflows und passende Werkzeuge."
+      },
+      "tools": {
+        "label": "Entwicklertools",
+        "description": "CLIs, Editoren, Git und alltägliche Engineering-Helfer."
+      },
+      "knowledge-workflow": {
+        "label": "Wissenssysteme",
+        "description": "Notizen, Obsidian, Wissensgraphen und Publizieren."
+      },
+      "engineering": {
+        "label": "Engineering-Methodik",
+        "description": "Architektur, Debugging, Verifikation und Arbeitsweisen."
+      },
+      "devops": {
+        "label": "Infrastruktur",
+        "description": "Server, Netzwerke, Docker, NAS und Betrieb."
+      },
+      "languages": {
+        "label": "Sprachen & Plattformen",
+        "description": "Programmiersprachen, Frameworks und Plattform-Notizen."
+      },
+      "projects": {
+        "label": "Produkte",
+        "description": "Veröffentlichte Apps, Open-Source-Arbeit und Produktdenken."
+      },
+      "data-integration": {
+        "label": "Daten",
+        "description": "Datenanalyse, Integrationen und Datensysteme."
+      }
+    },
+    "statConnections": "Verbindungen",
+    "universeHint": "Ziehen zum Drehen · Pinch oder Strg + Scrollen zum Zoomen · Bereich oder Artikel anklicken",
+    "universeTerritoryHint": "Ziehen zum Drehen · anderen Bereich oder Artikel anklicken",
+    "matches": "{count, plural, one {# Treffer} other {# Treffer}}"
+  },
+  "footer": {
+    "copyright": "Alle Rechte vorbehalten",
+    "poweredBy": "Angetrieben von Next.js",
+    "about": "Über mich",
+    "privacy": "Datenschutz",
+    "contact": "Kontakt"
+  },
+  "search": {
+    "placeholder": "Beiträge suchen...",
+    "noResults": "Keine Ergebnisse gefunden",
+    "searchResults": "Suchergebnisse"
+  },
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "toggle": "Design"
+  },
+  "tags": {
+    "随笔": "Essay",
+    "开端": "Start",
+    "Git": "Git",
+    "git": "Git",
+    "开发习惯": "Entwicklungsgewohnheiten",
+    "测试": "Tests",
+    "自动化": "Automatisierung",
+    "新功能": "Neue Funktionen",
+    "解决方案": "Lösung",
+    "AI": "KI",
+    "Cursor": "Cursor",
+    "Manus": "Manus",
+    "开发工具": "Entwicklertools",
+    "效率提升": "Effizienz",
+    "Java": "Java",
+    "IntelliJ IDEA": "IntelliJ IDEA",
+    "技术分享": "Technik-Notiz",
+    "工具类": "Hilfsklassen",
+    "验证": "Verifikation",
+    "SDKMAN": "SDKMAN",
+    "随笔记录": "Notizen",
+    "反思": "Reflexion",
+    "工作": "Arbeit",
+    "心情随笔": "Gedanken",
+    "java": "Java",
+    "sdkman": "SDKMAN",
+    "intellij-idea": "IntelliJ IDEA",
+    "ai": "KI",
+    "cursor": "Cursor",
+    "manus": "Manus",
+    "Contributors": "Mitwirkende",
+    "contributors": "Mitwirkende",
+    "GitHub": "GitHub",
+    "github": "GitHub",
+    "Tools": "Tools",
+    "tools": "Tools",
+    "Open Source": "Open Source",
+    "open-source": "Open Source",
+    "MooTool": "MooTool",
+    "mootool": "MooTool",
+    "Diff": "Diff",
+    "diff": "Diff",
+    "神策数据": "Sensors Data",
+    "JavaScript": "JavaScript",
+    "javascript": "JavaScript",
+    "MDX": "MDX",
+    "mdx": "MDX",
+    "Guide": "Leitfaden",
+    "guide": "Leitfaden",
+    "Tips": "Tipps",
+    "tips": "Tipps",
+    "Agent": "Agent",
+    "agent": "Agent",
+    "OpenClaw": "OpenClaw",
+    "openclaw": "OpenClaw",
+    "Hermes": "Hermes",
+    "hermes": "Hermes",
+    "工具对比": "Tool-Vergleich",
+    "架构设计": "Architektur",
+    "Harness Engineering": "Harness Engineering",
+    "harness-engineering": "Harness Engineering",
+    "工程方法论": "Engineering-Methodik",
+    "工程效率": "Engineering-Effizienz",
+    "traefik": "Traefik",
+    "docker": "Docker",
+    "reverse-proxy": "Reverse Proxy",
+    "devops": "DevOps",
+    "Obsidian": "Obsidian",
+    "obsidian": "Obsidian",
+    "CodeGraph": "CodeGraph",
+    "codegraph": "CodeGraph",
+    "个人知识管理": "Persönliches Wissensmanagement",
+    "工作流": "Workflow",
+    "Codex": "Codex",
+    "CLI": "CLI",
+    "中转站": "API-Relay",
+    "排错": "Fehlersuche",
+    "codex": "Codex",
+    "cli": "CLI",
+    "SEO": "SEO",
+    "seo": "SEO",
+    "nextjs": "Next.js",
+    "i18n": "i18n",
+    "Vercel": "Vercel",
+    "vercel": "Vercel",
+    "GEO": "GEO",
+    "geo": "GEO",
+    "Linux": "Linux",
+    "linux": "Linux",
+    "数据恢复": "Datenrettung",
+    "Docker": "Docker",
+    "ext4": "ext4",
+    "photorec": "photorec",
+    "SQLite": "SQLite",
+    "sqlite": "SQLite",
+    "运维": "Betrieb",
+    "事故复盘": "Incident-Analyse",
+    "产品设计": "Produktdesign",
+    "桌面宠物": "Desktop-Pet",
+    "macOS": "macOS",
+    "macos": "macOS",
+    "Roam": "Roam",
+    "roam": "Roam",
+    "独立开发": "Indie-Entwicklung",
+    "CUPS": "CUPS",
+    "cups": "CUPS",
+    "打印机": "Drucker",
+    "NAS": "NAS",
+    "nas": "NAS",
+    "飞牛": "fnOS",
+    "Debian": "Debian",
+    "debian": "Debian",
+    "驱动": "Treiber",
+    "Tailscale": "Tailscale",
+    "tailscale": "Tailscale",
+    "DNS": "DNS",
+    "dns": "DNS",
+    "网络故障": "Netzwerkfehler",
+    "3x-ui": "3x-ui",
+    "故障排查": "Fehlersuche",
+    "Cloudflare": "Cloudflare",
+    "cloudflare": "Cloudflare"
+  },
+  "seo": {
+    "siteTitle": "Cassian Florin — AI Engineering · Tool Builder",
+    "siteDescription": "Cassian Florin entwickelt KI-Engineering-Tools, Entwickler-Workflows und Wissenssysteme.",
+    "blogTitle": "Texte",
+    "blogDescription": "Praxisnotizen zu KI-Agents, Entwicklertools, Self-Hosting-Infrastruktur und Wissenssystemen.",
+    "blogPageTitle": "Alle Beiträge · Seite {page}",
+    "tagsTitle": "Themen",
+    "tagsDescription": "Alle Schlagwörter der Website nach Wissensbereichen gruppiert.",
+    "tagTitle": "{tag} · Thema",
+    "tagDescription": "Alle {count} Beiträge und Notizen mit dem Thema „{tag}“.",
+    "tagPageTitle": "Thema: {tag} · Seite {page}",
+    "aboutTitle": "Über mich",
+    "aboutDescription": "Cassian Florin baut Werkzeuge, Workflows und Systeme rund um Software, KI und Wissen.",
+    "projectsTitle": "Arbeiten",
+    "projectsDescription": "Projekte von Cassian Florin — Waitlight, Branchlight, Litho, database-cli — jeweils mit Fallstudie.",
+    "knowledgeTitle": "Wissenskarte",
+    "knowledgeDescription": "Interaktive Karte der Verbindungen zwischen allen Beiträgen von Cassian Florin.",
+    "breadcrumbHome": "Startseite",
+    "breadcrumbBlog": "Blog",
+    "breadcrumbTags": "Themen",
+    "knowledgeNodeTitle": "{node} · Wissen",
+    "knowledgeNodeDescription": "{node}: {description} {articles} Artikel und {topics} Themen auf der Wissenskarte.",
+    "projectCaseTitle": "{project} · Fallstudie",
+    "projectCaseDescription": "{project}: {summary} Warum es existiert, wie es funktioniert und welche Entscheidungen dahinterstehen.",
+    "privacyTitle": "Datenschutz",
+    "privacyDescription": "Wie cassianflorin.com Analytics, Google AdSense-Cookies und lokale Einstellungen verwendet."
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "updated": "Zuletzt aktualisiert · 2026-09-28",
+    "intro": "Dies ist eine persönliche Website ohne Benutzerkonten und ohne Erhebung persönlicher Profildaten. Hier wird erläutert, welche technischen Daten beim Besuch anfallen und wie Sie Cookies deaktivieren können.",
+    "sections": [
+      {
+        "heading": "Zugriffsstatistik",
+        "body": [
+          "Für die Reichweitenmessung nutzt diese Website Vercel Web Analytics ohne Cookies. Erfasst werden ausschließlich aggregierte Daten wie Seitenpfad, Referrer, Land oder Region sowie Browser- und Gerätetyp."
+        ],
+        "links": [
+          {
+            "label": "Datenschutzhinweise zu Vercel Web Analytics",
+            "href": "https://vercel.com/docs/analytics/privacy-policy"
+          }
+        ]
+      },
+      {
+        "heading": "Werbung und Cookies",
+        "body": [
+          "Diese Website blendet Anzeigen über Google AdSense ein. Drittanbieter einschließlich Google verwenden Cookies, um Anzeigen basierend auf früheren Besuchen auszuspielen.",
+          "Durch die Nutzung von Werbe-Cookies können Google und Partner Anzeigen anhand Ihrer Besuche auf dieser und anderen Websites schalten.",
+          "Personalisierte Werbung können Sie in den Google-Anzeigeneinstellungen oder unter aboutads.info deaktivieren."
+        ],
+        "links": [
+          {
+            "label": "Google-Anzeigeneinstellungen",
+            "href": "https://adssettings.google.com"
+          },
+          {
+            "label": "aboutads.info Auswahlmöglichkeiten",
+            "href": "https://www.aboutads.info/choices"
+          },
+          {
+            "label": "Wie Google Daten von Partner-Websites nutzt",
+            "href": "https://policies.google.com/technologies/partner-sites"
+          }
+        ]
+      },
+      {
+        "heading": "Lokal gespeicherte Einstellungen",
+        "body": [
+          "Ihre Designwahl (hell/dunkel) wird im localStorage Ihres Browsers gespeichert, die Sprachwahl im Cookie NEXT_LOCALE. Beide dienen nur der Darstellung und werden nicht an Dritte übermittelt."
+        ],
+        "links": []
+      },
+      {
+        "heading": "Externe Links",
+        "body": [
+          "Artikel verlinken auf externe Websites. Nach dem Verlassen dieser Seite gelten die Datenschutzbestimmungen des jeweiligen Ziels."
+        ],
+        "links": []
+      },
+      {
+        "heading": "Kontakt",
+        "body": [
+          "Bei Fragen zu dieser Datenschutzerklärung oder zur Website können Sie mir jederzeit eine E-Mail senden."
+        ],
+        "links": [],
+        "email": true
+      },
+      {
+        "heading": "Änderungen",
+        "body": [
+          "Bei Änderungen der eingesetzten Dienste wird diese Erklärung gemeinsam mit dem Datum oben aktualisiert."
+        ],
+        "links": []
+      }
+    ]
+  }
+}

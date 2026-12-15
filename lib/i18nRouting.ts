@@ -4,7 +4,12 @@ import {
   localeConfig as runtimeLocaleConfig,
 } from './locales.mjs';
 
-export const locales = runtimeLocales as unknown as readonly ['zh', 'en'];
+export const locales = runtimeLocales as unknown as readonly [
+  'zh',
+  'en',
+  'de',
+  'ja',
+];
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale = runtimeDefaultLocale as Locale;

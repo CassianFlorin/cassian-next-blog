@@ -3,10 +3,13 @@
 import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { locales } from '@/lib/i18nRouting';
+import { htmlLangByLocale } from '@/lib/seo';
 
 const languageLabels = {
   zh: '中文',
   en: 'EN',
+  de: 'DE',
+  ja: '日本語',
 } as const;
 
 export default function LanguageSwitch({
@@ -47,7 +50,7 @@ export default function LanguageSwitch({
           )}
           <button
             type="button"
-            lang={loc === 'zh' ? 'zh-CN' : 'en'}
+            lang={htmlLangByLocale[loc]}
             aria-pressed={loc === locale}
             onClick={() => handleLanguageChange(loc)}
             className={`px-0.5 transition-colors duration-200 ${

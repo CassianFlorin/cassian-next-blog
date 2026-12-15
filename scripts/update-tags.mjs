@@ -13,6 +13,8 @@ const __dirname = path.dirname(__filename);
 const BLOG_DIR = path.join(__dirname, '../data/blog');
 const ZH_TRANSLATION_FILE = path.join(__dirname, '../messages/zh.json');
 const EN_TRANSLATION_FILE = path.join(__dirname, '../messages/en.json');
+const DE_TRANSLATION_FILE = path.join(__dirname, '../messages/de.json');
+const JA_TRANSLATION_FILE = path.join(__dirname, '../messages/ja.json');
 
 // 默认翻译映射（用于自动生成翻译）
 const DEFAULT_TRANSLATIONS = {
@@ -245,12 +247,30 @@ function main() {
     allTags,
   );
 
+  // 更新德文翻译文件
+  console.log('\nUpdating German translations:');
+  const deAdded = updateTranslationFile(
+    DE_TRANSLATION_FILE,
+    DEFAULT_TRANSLATIONS,
+    allTags,
+  );
+
+  // 更新日文翻译文件
+  console.log('\nUpdating Japanese translations:');
+  const jaAdded = updateTranslationFile(
+    JA_TRANSLATION_FILE,
+    DEFAULT_TRANSLATIONS,
+    allTags,
+  );
+
   console.log('\n✅ Summary:');
   console.log(`  - Chinese translations: ${zhAdded} tags added`);
   console.log(`  - English translations: ${enAdded} tags added`);
+  console.log(`  - German translations: ${deAdded} tags added`);
+  console.log(`  - Japanese translations: ${jaAdded} tags added`);
   console.log(`  - Total unique tags: ${allTags.length}`);
 
-  if (zhAdded > 0 || enAdded > 0) {
+  if (zhAdded > 0 || enAdded > 0 || deAdded > 0 || jaAdded > 0) {
     console.log(
       '\n💡 Tip: You may want to review and improve the auto-generated translations.',
     );

@@ -25,6 +25,8 @@ try {
   const messages = {
     zh: JSON.parse(readFileSync(join(root, 'messages/zh.json'), 'utf8')),
     en: JSON.parse(readFileSync(join(root, 'messages/en.json'), 'utf8')),
+    de: JSON.parse(readFileSync(join(root, 'messages/de.json'), 'utf8')),
+    ja: JSON.parse(readFileSync(join(root, 'messages/ja.json'), 'utf8')),
   };
 
   // Every case study points at a real project, with a unique URL.
@@ -79,8 +81,8 @@ try {
       ),
     );
 
-    // The page reads tagline, why and status from messages in both locales.
-    for (const locale of ['zh', 'en']) {
+    // The page reads tagline, why and status from messages in all locales.
+    for (const locale of ['zh', 'en', 'de', 'ja']) {
       const item = messages[locale].projects.items[entry.projectId];
       for (const key of ['tagline', 'why', 'status']) {
         assert.ok(item?.[key], `${locale}: projects.items.${where}.${key}`);

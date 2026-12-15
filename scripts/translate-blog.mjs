@@ -23,7 +23,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const BLOG_DIR = path.join(__dirname, '../data/blog');
-const I18N_BLOG_DIR = path.join(__dirname, '../data/blog-i18n/en');
+const I18N_BLOG_ROOT = path.join(__dirname, '../data/blog-i18n');
+const PUBLIC_DIR = path.join(__dirname, '../public');
+
+const TARGET_LOCALES = {
+  en: 'EN-US',
+  de: 'DE',
+  ja: 'JA',
+};
 
 const MAX_RETRIES = 3;
 // DeepL 文本接口的请求体上限是 128 KiB。留出 JSON 与 context 的空间。
@@ -40,6 +47,24 @@ function getArgValue(flag) {
   return index !== -1 && args[index + 1] ? args[index + 1] : null;
 }
 
+function parseTargetLocales(raw) {
+  if (!raw || raw === 'all') return Object.keys(TARGET_LOCALES);
+  const items = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const item of items) {
+    if (!(item in TARGET_LOCALES)) {
+      console.error(
+        `❌ 错误: 不支持的语言 "${item}"，可选值为: ${Object.keys(TARGET_LOCALES).join(', ')}, all`,
+      );
+      process.exit(1);
+    }
+  }
+  return [...new Set(items)];
+}
+
+const selectedLocales = parseTargetLocales(getArgValue('--locale'));
 const targetSlug = getArgValue('--slug');
 const limitArg = getArgValue('--limit');
 const limitCount = limitArg ? parseInt(limitArg, 10) : Infinity;
@@ -53,11 +78,12 @@ if (args.includes('--help') || args.includes('-h')) {
   DEEPL_AUTH_KEY 或 DEEPL_API_KEY   DeepL API 密钥（以 :fx 结尾为免费版）
 
 选项:
-  --dry-run       仅检查并输出待翻译文章与预估字符数，不调用 API
-  --slug <slug>   仅翻译指定的一篇文章
-  --limit <n>     单次最多翻译 n 篇文章
-  --force         强制重新翻译（忽略 Hash 缓存）
-  --help, -h      显示此帮助信息
+  --locale <list>  目标语言（en, de, ja, 逗号分隔，或 all；默认 all）
+  --dry-run        仅检查并输出待翻译文章与预估字符数，不调用 API
+  --slug <slug>    仅翻译指定的一篇文章
+  --limit <n>      单次每种语言最多翻译 n 篇文章
+  --force          强制重新翻译（忽略 Hash 缓存）
+  --help, -h       显示此帮助信息
 `);
   process.exit(0);
 }
@@ -298,13 +324,13 @@ function canSplitTranslation(text, error) {
   );
 }
 
-async function translatePiece(text, context) {
-  const [translated] = await translateTexts([text], context);
+async function translatePiece(text, context, targetLang = 'EN-US') {
+  const [translated] = await translateTexts([text], context, targetLang);
   assertKeepsSurvived(text, translated);
   return translated;
 }
 
-async function translateBySentences(paragraph, context) {
+async function translateBySentences(paragraph, context, targetLang = 'EN-US') {
   const parts = paragraph.split(/(?<=[。！？])/);
   if (parts.filter((part) => /[\u4e00-\u9fa5]/.test(part)).length < 2) {
     throw new Error('DeepL 改动了占位符，已中止这篇文章的写入');
@@ -316,14 +342,14 @@ async function translateBySentences(paragraph, context) {
       pieces.push(part);
       continue;
     }
-    pieces.push(await translatePiece(part, context));
+    pieces.push(await translatePiece(part, context, targetLang));
   }
   return pieces.join('');
 }
 
-async function translatePreservingKeeps(text, context) {
+async function translatePreservingKeeps(text, context, targetLang = 'EN-US') {
   try {
-    return await translatePiece(text, context);
+    return await translatePiece(text, context, targetLang);
   } catch (error) {
     if (!canSplitTranslation(text, error)) throw error;
     console.warn('  - 整篇没有完整译出，改为按段落重试');
@@ -334,12 +360,12 @@ async function translatePreservingKeeps(text, context) {
         continue;
       }
       try {
-        pieces.push(await translatePiece(paragraph, context));
+        pieces.push(await translatePiece(paragraph, context, targetLang));
       } catch (paragraphError) {
         if (!/占位符/.test(String(paragraphError && paragraphError.message))) {
           throw paragraphError;
         }
-        pieces.push(await translateBySentences(paragraph, context));
+        pieces.push(await translateBySentences(paragraph, context, targetLang));
       }
     }
     return pieces.join('\n\n');
@@ -461,11 +487,33 @@ export function stripDuplicatedCodeBeforeFences(text) {
 }
 
 /**
+ * 如果存在同目录按语言子目录存放的配图（例如 /static/images/<subdir>/<locale>/<file>），
+ * 自动把正文里的图片路径改写成对应语言版本；不存在则保持原路径（如共享 cover.png）。
+ */
+export function localizeImagePaths(markdown, locale, publicDir = PUBLIC_DIR) {
+  return markdown.replace(
+    /(!\[[^\]]*\]\()(\/static\/images\/(.+?)\/([^/)\s]+))(\))/g,
+    (match, prefix, originalUrl, subdir, filename, suffix) => {
+      const localizedRel = path.posix.join(
+        'static/images',
+        subdir,
+        locale,
+        filename,
+      );
+      if (fs.existsSync(path.join(publicDir, localizedRel))) {
+        return `${prefix}/${localizedRel}${suffix}`;
+      }
+      return match;
+    },
+  );
+}
+
+/**
  * DeepL 会把较长的占位符换行，链接的右括号就被拆开。
  * 行内代码后面多出来的空行会把句子和表格拆开，这里并回去。
  * 组件标签前残留的 ">、句号或冒号后直接接大写，也在这里修掉。代码块保持原样。
  */
-export function repairTranslatedProse(text) {
+export function repairTranslatedProse(text, locale = 'en') {
   const normalized = stripDuplicatedCodeBeforeFences(
     text.replace(/```">```/g, '```'),
   );
@@ -493,6 +541,7 @@ export function repairTranslatedProse(text) {
         (_, label, url) =>
           `[${label.replace(/\s*\n\s*/g, ' ').trim()}](${url})`,
       );
+      if (locale === 'ja') return linksFixed;
       return linksFixed
         .replace(/([A-Za-z0-9])\.(?=[A-Z])/g, '$1. ')
         .replace(/:(?=[A-Z])/g, ': ');
@@ -517,7 +566,7 @@ function unescapeXmlFromDeepL(text) {
 /**
  * 调用 DeepL API 翻译单批文本
  */
-async function translateTexts(texts, context = '') {
+async function translateTexts(texts, context = '', targetLang = 'EN-US') {
   if (texts.length === 0) return [];
 
   const endpoint = getDeepLEndpoint(authKey);
@@ -525,7 +574,7 @@ async function translateTexts(texts, context = '') {
   const payload = {
     text: preparedTexts,
     source_lang: 'ZH',
-    target_lang: 'EN-US',
+    target_lang: targetLang,
     tag_handling: 'xml',
     ignore_tags: ['keep'],
   };
@@ -574,13 +623,15 @@ async function translateTexts(texts, context = '') {
 /**
  * 翻译单篇文章
  */
-async function translatePost(file) {
+async function translatePost(file, locale = 'en') {
+  const targetLang = TARGET_LOCALES[locale];
+  const targetDir = path.join(I18N_BLOG_ROOT, locale);
   const filePath = path.join(BLOG_DIR, file);
   const rawContent = fs.readFileSync(filePath, 'utf-8');
   const parsed = matter(rawContent);
   const slug = file.replace(/\.mdx$/, '');
 
-  console.log(`\n📄 正在处理文章: ${file}`);
+  console.log(`\n📄 [${locale} -> ${targetLang}] 正在处理文章: ${file}`);
 
   const separatedContent = separateBlockTags(parsed.content);
   const { protectedText, placeholders, store } =
@@ -608,8 +659,15 @@ async function translatePost(file) {
     chunks.reduce((acc, chunk) => acc + chunk.length, 0) +
     metadataTexts.reduce((acc, text) => acc + text.length, 0);
 
+  const localizedImagePreview = localizeImagePaths(parsed.content, locale);
+  const localizedImagesCount = [
+    ...localizedImagePreview.matchAll(
+      new RegExp(`/static/images/[^)\\s]+/${locale}/[^)\\s]+`, 'g'),
+    ),
+  ].length;
+
   console.log(
-    `  - 正文 ${chunks.length} 块，frontmatter ${metadataTexts.length} 项，约 ${charEstimate} 字符`,
+    `  - 正文 ${chunks.length} 块，frontmatter ${metadataTexts.length} 项，约 ${charEstimate} 字符${localizedImagesCount ? `，含 ${localizedImagesCount} 张语言专属配图` : ''}`,
   );
 
   if (isDryRun) {
@@ -631,7 +689,9 @@ async function translatePost(file) {
           );
     const translatedChunks = [];
     for (const chunk of chunks) {
-      translatedChunks.push(await translatePreservingKeeps(chunk, bodyContext));
+      translatedChunks.push(
+        await translatePreservingKeeps(chunk, bodyContext, targetLang),
+      );
     }
     translatedProtectedBody = translatedChunks.join('');
   }
@@ -640,25 +700,27 @@ async function translatePost(file) {
     ? await translateTexts(
         metadataTexts,
         fitToBytes(plainContext(parsed.content.trim()), CONTEXT_BUDGET_BYTES),
+        targetLang,
       )
     : [];
 
   let metaIdx = 0;
-  const enTitle =
+  const translatedTitle =
     parsed.data.title && /[\u4e00-\u9fa5]/.test(parsed.data.title)
       ? translatedMeta[metaIdx++]
       : parsed.data.title || '';
-  const enSummary =
+  const translatedSummary =
     parsed.data.summary && /[\u4e00-\u9fa5]/.test(parsed.data.summary)
       ? translatedMeta[metaIdx++]
       : parsed.data.summary || '';
-  const enTldr =
+  const translatedTldr =
     parsed.data.tldr && /[\u4e00-\u9fa5]/.test(parsed.data.tldr)
       ? translatedMeta[metaIdx++]
       : parsed.data.tldr || '';
 
   let restoredBody = repairTranslatedProse(
     restoreMarkdown(translatedProtectedBody, placeholders),
+    locale,
   );
 
   // MDX 后处理安全清洗：
@@ -690,24 +752,27 @@ async function translatePost(file) {
   // 5. 清理连续 3 个及以上的换行
   restoredBody = restoredBody.replace(/\n{3,}/g, '\n\n');
 
-  // 构造英文 Frontmatter 对象，由 gray-matter 安全序列化，彻底杜绝 YAML 缩进格式错误
-  const enData = {
+  // 6. 自动切换已本地化的配图路径
+  restoredBody = localizeImagePaths(restoredBody, locale);
+
+  // 构造目标语言 Frontmatter 对象，由 gray-matter 安全序列化，彻底杜绝 YAML 缩进格式错误
+  const targetData = {
     ...parsed.data,
-    title: enTitle,
-    summary: enSummary,
-    tldr: enTldr,
+    title: translatedTitle,
+    summary: translatedSummary,
+    tldr: translatedTldr,
     sourceHash: sha256(rawContent),
     translatedAt: new Date().toISOString(),
   };
 
-  const outputMdx = matter.stringify(restoredBody.trim() + '\n', enData);
-  const targetFile = path.join(I18N_BLOG_DIR, `${slug}.mdx`);
+  const outputMdx = matter.stringify(restoredBody.trim() + '\n', targetData);
+  const targetFile = path.join(targetDir, `${slug}.mdx`);
 
-  fs.mkdirSync(I18N_BLOG_DIR, { recursive: true });
+  fs.mkdirSync(targetDir, { recursive: true });
   fs.writeFileSync(targetFile, outputMdx, 'utf-8');
 
   console.log(
-    `  ✓ 英文版本已写入: ${path.relative(process.cwd(), targetFile)}`,
+    `  ✓ [${locale}] 版本已写入: ${path.relative(process.cwd(), targetFile)}`,
   );
   return { slug, charEstimate, skipped: false };
 }
@@ -760,64 +825,77 @@ async function main() {
     return;
   }
 
-  const tasks = [];
+  let totalCharsAllLocales = 0;
+  let totalSuccessAllLocales = 0;
+  let totalAttemptedAllLocales = 0;
 
-  for (const file of candidateFiles) {
-    const rawContent = fs.readFileSync(path.join(BLOG_DIR, file), 'utf-8');
-    const currentHash = sha256(rawContent);
-    const targetFile = path.join(I18N_BLOG_DIR, file);
+  for (const locale of selectedLocales) {
+    const targetDir = path.join(I18N_BLOG_ROOT, locale);
+    const tasks = [];
 
-    let needsTranslation = isForce || !fs.existsSync(targetFile);
+    for (const file of candidateFiles) {
+      const rawContent = fs.readFileSync(path.join(BLOG_DIR, file), 'utf-8');
+      const currentHash = sha256(rawContent);
+      const targetFile = path.join(targetDir, file);
 
-    if (!needsTranslation && fs.existsSync(targetFile)) {
-      try {
-        const targetRaw = fs.readFileSync(targetFile, 'utf-8');
-        const targetParsed = matter(targetRaw);
-        if (targetParsed.data.sourceHash !== currentHash) {
+      let needsTranslation = isForce || !fs.existsSync(targetFile);
+
+      if (!needsTranslation && fs.existsSync(targetFile)) {
+        try {
+          const targetRaw = fs.readFileSync(targetFile, 'utf-8');
+          const targetParsed = matter(targetRaw);
+          if (targetParsed.data.sourceHash !== currentHash) {
+            needsTranslation = true;
+          }
+        } catch {
           needsTranslation = true;
         }
-      } catch {
-        needsTranslation = true;
+      }
+
+      if (needsTranslation) {
+        tasks.push(file);
       }
     }
 
-    if (needsTranslation) {
-      tasks.push(file);
+    if (tasks.length === 0) {
+      console.log(`✅ [${locale}] 所有文章已是最新，无需翻译。`);
+      continue;
     }
-  }
 
-  if (tasks.length === 0) {
-    console.log('✅ 所有文章英文版已是最新，无需翻译。');
-    return;
-  }
+    const toExecute = tasks.slice(0, limitCount);
+    console.log(
+      `\n📋 [${locale}] 发现 ${tasks.length} 篇待翻译文章，本次计划处理 ${toExecute.length} 篇：`,
+    );
+    toExecute.forEach((t) => console.log(`  - ${t}`));
 
-  const toExecute = tasks.slice(0, limitCount);
-  console.log(
-    `📋 发现 ${tasks.length} 篇待翻译文章，本次计划翻译 ${toExecute.length} 篇：`,
-  );
-  toExecute.forEach((t) => console.log(`  - ${t}`));
+    let totalChars = 0;
+    let successCount = 0;
 
-  let totalChars = 0;
-  let successCount = 0;
-
-  for (const file of toExecute) {
-    try {
-      const res = await translatePost(file);
-      totalChars += res.charEstimate || 0;
-      successCount++;
-    } catch (err) {
-      console.error(
-        `❌ 翻译文章 ${file} 失败，跳过该篇继续处理后续:`,
-        err.message,
-      );
+    for (const file of toExecute) {
+      try {
+        const res = await translatePost(file, locale);
+        totalChars += res.charEstimate || 0;
+        successCount++;
+      } catch (err) {
+        console.error(
+          `❌ [${locale}] 翻译文章 ${file} 失败，跳过该篇继续处理后续:`,
+          err.message,
+        );
+      }
     }
+
+    totalCharsAllLocales += totalChars;
+    totalSuccessAllLocales += successCount;
+    totalAttemptedAllLocales += toExecute.length;
   }
 
   console.log(
-    `\n🎉 翻译流程结束！共成功处理 ${successCount}/${toExecute.length} 篇文章 (约 ${totalChars.toLocaleString()} 字符)`,
+    `\n🎉 翻译流程结束！共成功处理 ${totalSuccessAllLocales}/${totalAttemptedAllLocales} 篇次 (约 ${totalCharsAllLocales.toLocaleString()} 字符)`,
   );
-  if (successCount !== toExecute.length) {
-    throw new Error(`${toExecute.length - successCount} 篇文章没有写成英文`);
+  if (totalSuccessAllLocales !== totalAttemptedAllLocales) {
+    throw new Error(
+      `${totalAttemptedAllLocales - totalSuccessAllLocales} 篇次文章翻译失败`,
+    );
   }
 }
 

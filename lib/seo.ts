@@ -14,18 +14,24 @@ export const SITE_URL = siteMetadata.siteUrl.replace(/\/+$/, '');
 export const hreflangByLocale: Record<Locale, string> = {
   zh: 'zh-CN',
   en: 'en',
+  de: 'de',
+  ja: 'ja',
 };
 
 /** `og:locale` value for each supported locale. */
 export const ogLocaleByLocale: Record<Locale, string> = {
   zh: 'zh_CN',
   en: 'en_US',
+  de: 'de_DE',
+  ja: 'ja_JP',
 };
 
 /** `<html lang>` value for each supported locale. */
 export const htmlLangByLocale: Record<Locale, string> = {
   zh: 'zh-CN',
   en: 'en',
+  de: 'de',
+  ja: 'ja',
 };
 
 /** BCP-47 tag used by schema.org `inLanguage`. */
