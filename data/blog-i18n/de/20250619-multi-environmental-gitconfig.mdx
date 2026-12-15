@@ -1,0 +1,178 @@
+---
+title: Git-Konfiguration in mehreren Umgebungen
+date: '2025-06-19 15:00:00'
+lastmod: '2026-08-04'
+tags:
+  - Git
+  - 开发习惯
+  - Open Source
+  - GitHub
+summary: >-
+  In meiner neuen Arbeitsstelle muss ich unter meinem richtigen Namen committen,
+  während ich für meine Open-Source-Projekte eine zweite Identität verwende.
+  Dieser Artikel beschreibt, wie man mithilfe des
+  „includeIf“-Konfigurationsmechanismus von Git die Kompatibilität von
+  Identitäten in verschiedenen Umgebungen erreichen kann, ohne die üblichen
+  Einstellungen zu beeinträchtigen.
+tldr: >-
+  Mit Git’s `includeIf` lässt sich die Commit-Identität automatisch je nach
+  Repository-Pfad wechseln: Trennen Sie die `user.name`- und
+  `user.email`-Einträge für Unternehmens- und Open-Source-Projekte in separate
+  Konfigurationsdateien auf und importieren Sie diese dann in `~/.gitconfig` mit
+  `includeIf "gitdir:Pfad/"`. Sobald Sie in das entsprechende Verzeichnis
+  wechseln, wird die Konfiguration automatisch wirksam, ohne dass Sie sie jedes
+  Mal manuell ändern müssen.
+draft: false
+howto:
+  name: 用 includeIf 按目录自动切换 Git 身份
+  description: 把公司和开源的提交身份拆到不同的 Git 配置文件，再按仓库路径条件加载，进到对应 目录就自动生效。
+  steps:
+    - name: 创建额外的 Git 配置文件
+      text: 在用户主目录下新建一份配置文件，例如 ~/.gitconfig_work，里面只写这个身份的 user.name 和 user.email。
+    - name: 在主配置里条件引入
+      text: >-
+        编辑 ~/.gitconfig，加上 includeIf "gitdir:/path/to/dir/" 段落，指向刚创建的
+        那份配置文件。includeIf 会检测路径前缀是否匹配。
+    - name: 验证是否生效
+      text: 在对应目录下初始化一个仓库，运行 git config user.name，确认显示的是该目录 对应的身份。
+sourceHash: 39b92ce7bde4d14073ed22069e934321a947c2beeaa1ad6fce20b7c843a18662
+translatedAt: '2026-12-15T06:38:10.271Z'
+---
+# Konfiguration der Git-Einstellungen für mehrere Umgebungen
+
+## 🧭 Hintergrund
+
+Wenn wir Git in mehreren Entwicklungsszenarien verwenden, stoßen wir häufig auf Probleme mit widersprüchlichen Identitätsangaben:
+
+<Callout emoji="👥">
+Im Unternehmen ist für Code-Commits die Angabe des echten chinesischen Namens erforderlich, während man in Open-Source-Projekten möglicherweise einen Spitznamen, ein Pseudonym oder die mit GitHub
+  verknüpfte E-Mail-Adresse als Autorenangabe verwenden.
+
+</Callout>
+
+Jedes Mal manuell zwischen `user.name`
+und `user.email`
+zu wechseln, ist nicht nur mühsam, sondern auch fehleranfällig. Gibt es eine Möglichkeit, die Git-Konfiguration automatisch umzuschalten?
+
+Die Antwort lautet: Ja, mit `includeIf`
+!
+
+---
+
+## ❓ Warum sollte man bei der Git-Konfiguration zwischen Identitäten unterscheiden?
+
+Mein persönliches Anwendungsszenario sieht folgendermaßen aus:
+
+- **Commits für Unternehmensprojekte**: Chinesischer Name + Unternehmens-E-Mail-Adresse
+- **Commits für Open-Source-Projekte**: Spitzname `Cassian Florin`
++ GitHub-E-Mail-Adresse
+
+Wenn du keine mehreren Identitäten benötigst, reicht eigentlich die Konfiguration mit `--global`
+aus:
+
+```bash
+git config --global user.email "公司邮箱"
+git config --global user.name "中文名"
+
+git config --global pull.rebase true
+```
+
+---
+
+## 🧬 Flexiblere Konfigurationslösung für mehrere Identitäten (empfohlen)
+
+### ✍️ Beschreibung meiner Entwicklungsumgebung
+
+- macOS 15.4.1 (M1 Pro)
+- JetBrains Toolbox-Familie (CLion, WebStorm, DataGrip)
+- Git ist global installiert
+- Die Verzeichnisstruktur der Artikel basiert auf dem Hauptverzeichnis `~/dev/`
+
+---
+### 📁 Erstellen einer zusätzlichen Git-Konfigurationsdatei
+
+1. Öffnen Sie das Terminal und wechseln Sie in das Home-Verzeichnis des Benutzers:
+
+```bash
+cd ~
+ls -a
+```
+2. Erstellen Sie eine neue Git-Konfigurationsdatei:
+
+```bash
+vim .gitconfig_qnvip
+```
+Beispielinhalt:
+
+```ini
+[user]
+    name = Cassian Florin
+    email = your-open-source-email@example.com
+```
+
+Sie können auch zunächst mit `touch .gitconfig_qnvip`
+eine leere Datei erstellen und diese anschließend bearbeiten.
+
+---
+
+### 🔁 Bearbeiten Sie die Hauptdatei `.gitconfig`
+, um bedingte Umschaltungen zu ermöglichen
+
+Bearbeiten Sie `~/.gitconfig`
+und fügen Sie folgende Konfiguration hinzu:
+
+```ini
+[user]
+    name = 中文名
+    email = 公司邮箱
+
+[core]
+    autocrlf = input
+
+[pull]
+    rebase = true
+
+[includeIf "gitdir:/Users/huapai/dev/open/"]
+    path = /Users/huapai/.gitconfig_qnvip
+```
+
+<Callout emoji="🧠" type="info">
+
+  `includeIf`
+prüft, ob das Pfadpräfix übereinstimmt. Wenn Sie ein beliebiges Repository unter `/Users/huapai/dev/open/`
+aufrufen, lädt Git automatisch die angegebene Konfigurationsdatei.
+  Das gilt natürlich auch umgekehrt: Sie können Open-Source-Projekte als Standardkonfiguration festlegen. Für das Unternehmen unter dem optionalen Verzeichnis
+
+</Callout>
+
+---
+
+## 🧪 Demonstration der tatsächlichen Wirkung
+
+Initialisiere ein neues Projekt im Verzeichnis `~/dev/open/`
+:
+
+```bash
+mkdir ~/dev/open/test-project
+cd ~/dev/open/test-project
+git init
+```
+Aktuelle Git-Konfiguration anzeigen:
+
+```bash
+git config user.name
+git config user.email
+```
+
+Wenn `Cassian Florin`
+und deine Open-Source-E-Mail-Adresse angezeigt werden, bedeutet dies, dass `includeIf`
+aktiv ist!
+
+---
+
+## ✅ Zusammenfassung & Empfehlungen
+
+- Entwickler mit nur einer Identität können die globale Konfiguration verwenden.
+- Bei Unternehmens-, Open-Source- oder Mehrfachrollen empfiehlt es sich, mehrere Identitäten mit `includeIf`
+zu verwalten.
+- Später können Sie auch automatisierte Skripte schreiben, Identitäten mit einem Klick wechseln oder Git-Hooks nutzen usw.

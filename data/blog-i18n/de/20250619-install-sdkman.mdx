@@ -1,0 +1,355 @@
+---
+title: SDKMAN-Installationsanleitung
+date: '2025-06-19 21:59:00'
+lastmod: '2026-09-16'
+tags:
+  - SDKMAN
+  - 开发习惯
+  - 解决方案
+  - GitHub
+  - Tools
+  - Guide
+  - Tips
+  - Java
+summary: >-
+  In dieser Dokumentation wird SDKMAN zur Verwaltung von Java-Versionen
+  verwendet, um sicherzustellen, dass alle Entwickler dieselbe Java-Umgebung
+  nutzen. Im Folgenden finden Sie eine Anleitung zur Installation und
+  Konfiguration von SDKMAN auf verschiedenen Betriebssystemen.
+tldr: >-
+  SDKMAN ist ein Befehlszeilentool zur Verwaltung mehrerer Versionen von SDKs
+  wie Java. Unter macOS und Linux lässt es sich mit einem einzigen `curl`-Befehl
+  installieren, unter Windows benötigen Sie zuvor Git Bash oder WSL. Nach der
+  Installation können Sie mit `sdk install java` eine Version installieren. Wenn
+  Sie die Datei `.sdkmanrc` in Ihrem Projekt ablegen, wechselt das Tool
+  automatisch in das entsprechende Verzeichnis.
+draft: false
+definedTerm:
+  name: SDKMAN
+  description: >-
+    一个用于管理多个软件开发工具包版本的命令行工具，最常用于在不同项目之间切换 JDK 版本，同时也支持 Kotlin、Scala、Gradle、Maven
+    等。
+  sameAs:
+    - 'https://sdkman.io'
+howto:
+  name: 安装并配置 SDKMAN
+  description: 在 macOS、Linux 或 Windows 上安装 SDKMAN，并让项目进入目录时自动切换 Java 版本。
+  steps:
+    - name: 安装 SDKMAN
+      text: >-
+        macOS 和 Linux 直接在终端执行官方 curl 安装命令；Windows 需要先有 Git Bash 或 WSL
+        环境。安装完成后重新加载 shell 配置。
+    - name: 安装项目所需的 Java 版本
+      text: >-
+        用 sdk list java 查看可用版本，再用 sdk install java 安装项目需要的那一个， 用 sdk current
+        java 验证当前生效的版本。
+    - name: 配置项目自动切换
+      text: 在项目根目录创建 .sdkmanrc 并写入所需版本，之后进入该目录时 SDKMAN 会自动 切换到对应的 Java 版本。
+sourceHash: 471d855681924d99a7ee208113827fb185f98abb481883319b7ef4a61deb922f
+translatedAt: '2026-12-15T06:38:07.885Z'
+---
+# SDKMAN-Installations- und Konfigurationsanleitung
+
+## 🧠 Was ist SDKMAN?
+
+SDKMAN ist ein Tool zur Verwaltung mehrerer Versionen von Software-Entwicklungskits, insbesondere zur Verwaltung verschiedener Java-Versionen. Es ermöglicht Ihnen, problemlos zwischen verschiedenen JDK-Versionen in unterschiedlichen Projekten zu wechseln.
+
+<Callout emoji="💡">
+SDKMAN unterstützt nicht nur Java, sondern auch zahlreiche andere Entwicklungstools wie Kotlin, Scala, Gradle und Maven.
+
+</Callout>
+## 🎯 Warum brauchen wir SDKMAN?
+
+Während der Entwicklung müssen wir oft mehrere Projekte gleichzeitig bearbeiten, wobei jedes Projekt möglicherweise eine andere Java-Version verwendet. SDKMAN hilft uns dabei:
+
+- 🔄 **Einfaches Wechseln zwischen Java-Versionen**
+- 🛠️ **Vereinheitlichung der Entwicklungsumgebung im Team**
+- 🚀 **Vereinfachung der Installation und Verwaltung von Tools**
+- 🔧 **Behebung von Versionskonflikten bei Git-Hooks**
+
+<Callout emoji="📖">
+Wenn Sie Probleme mit Git-Hooks in einer Umgebung mit mehreren JDKs haben, lesen Sie unseren weiteren Artikel: [Lösung für Probleme mit Git Hooks und mehreren JDKs](/blog/20250619-git-hooks-and-multi-java-env)
+
+</Callout>
+## ⚙️ SDKMAN installieren
+
+### 🍎 macOS und Linux
+
+<StepProgress
+  steps={[
+    {
+      title: '打开终端',
+      status: 'completed',
+      description: '打开系统终端或 iTerm2',
+    },
+    {
+      title: '运行安装命令',
+      status: 'completed',
+      description: '执行 curl 命令下载并安装 SDKMAN',
+    },
+    {
+      title: '完成安装',
+      status: 'completed',
+      description: '按照屏幕提示完成安装过程',
+    },
+    {
+      title: '重新加载配置',
+      status: 'current',
+      description: '重新加载 shell 配置文件',
+    },
+  ]}
+/>
+1. **Öffnen Sie das Terminal**
+2. **Führen Sie den Installationsbefehl aus**:
+
+```bash
+curl -s "https://get.sdkman.io" | bash
+```
+3. **Schließen Sie die Installation gemäß den Anweisungen auf dem Bildschirm ab**
+4. **Laden Sie die Shell-Konfiguration neu**:
+
+```bash
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+```
+
+### 🪟 Windows
+#### Verwendung von Git Bash oder MSYS2
+
+<StepProgress
+  steps={[
+    {
+      title: '打开 Git Bash',
+      status: 'completed',
+      description: '打开 Git Bash 或 MSYS2 终端',
+    },
+    {
+      title: '运行安装命令',
+      status: 'completed',
+      description: '执行 curl 命令下载并安装 SDKMAN',
+    },
+    {
+      title: '完成安装',
+      status: 'completed',
+      description: '按照屏幕提示完成安装过程',
+    },
+    {
+      title: '重新加载配置',
+      status: 'current',
+      description: '重新加载 shell 配置文件',
+    },
+  ]}
+/>
+1. **Öffnen Sie das Git-Bash- oder MSYS2-Terminal**
+2. **Führen Sie den Installationsbefehl aus**:
+
+```bash
+curl -s "https://get.sdkman.io" | bash
+```
+3. **Schließen Sie die Installation gemäß den Anweisungen auf dem Bildschirm ab**
+4. **Laden Sie die Shell-Konfiguration neu**:
+
+```bash
+source "$USERPROFILE/.sdkman/bin/sdkman-init.sh"
+```
+#### Verwendung von Windows PowerShell (Alternative)
+
+Wenn Sie weder Git Bash noch MSYS2 verwenden, können Sie die Installation einer bestimmten Java-Version mit den folgenden Tools in Betracht ziehen:
+
+- [Scoop](https://scoop.sh/) – Windows-Paketmanager
+- [Chocolatey](https://chocolatey.org/) – Windows-Paketmanager
+
+<Callout emoji="⚠️">
+Windows-Benutzern wird empfohlen, Git Bash oder MSYS2 zu verwenden, um die bestmögliche SDKMAN-Erfahrung zu erzielen.
+
+</Callout>
+## 📦 Installation der für das Projekt erforderlichen Java-Version
+
+Dieses Projekt verwendet Java 8. Führen Sie nach der Installation von SDKMAN den folgenden Befehl aus, um die erforderliche Java-Version zu installieren:
+
+```bash
+sdk install java 8.0.452-amzn
+```
+### Verfügbare Java-Versionen anzeigen
+
+```bash
+sdk list java
+```
+### Installierte Versionen anzeigen
+
+```bash
+sdk list java | grep installed
+```
+
+### Häufig verwendete SDKMAN-Befehle
+
+| Befehl                           | Beschreibung                     |
+| ------------------------------ | ------------------------ |
+| `sdk list java`
+                | Alle verfügbaren Java-Versionen anzeigen |
+| `sdk install java <version>`
+   | Eine bestimmte Java-Version installieren      |
+| `sdk use java <version>`
+       | Vorübergehend zu einer bestimmten Version wechseln       |
+| `sdk default java <version>`
+   | Standard-Java-Version festlegen       |
+| `sdk current java`
+             | Aktuell verwendete Java-Version anzeigen |
+| `sdk uninstall java <version>`
+| Eine bestimmte Java-Version deinstallieren      |
+
+## ✅ Installation überprüfen
+
+Nach Abschluss der Installation können Sie den folgenden Befehl ausführen, um zu überprüfen, ob SDKMAN ordnungsgemäß funktioniert:
+
+```bash
+sdk version
+```
+Überprüfen Sie, ob die Java-Version korrekt ist:
+
+```bash
+java -version
+```
+Die erwartete Ausgabe sollte in etwa so aussehen:
+
+```bash
+openjdk version "1.8.0_452"
+OpenJDK Runtime Environment (build 1.8.0_452-b08)
+OpenJDK 64-Bit Server VM (build 25.452-b08, mixed mode)
+```
+
+## 🔄 Automatischer Wechsel der Java-Version im Projekt
+
+Dieses Projekt enthält eine `.sdkmanrc`
+-Datei, die beim Wechsel in das Projektverzeichnis automatisch zur richtigen Java-Version wechselt. Um diese Funktion zu aktivieren, führen Sie Folgendes aus:
+
+```bash
+sdk env
+```
+
+### Beispiel für eine Projektkonfigurationsdatei
+
+Erstellen Sie im Stammverzeichnis des Projekts eine `.sdkmanrc`
+-Datei:
+
+```plaintext
+# This file is used by SDKMAN to automatically switch to the correct Java version
+# when entering this project directory
+#
+# Hinweis:
+# 1. Diese Datei benötigt SDKMAN-Unterstützung, um zu funktionieren.
+# 2. Falls Sie SDKMAN noch nicht installiert haben, befolgen Sie bitte die Anweisungen in diesem Dokument, um die Installation durchzuführen.
+# 3. Windows-Benutzer müssen SDKMAN in Git Bash oder einer ähnlichen Unix-ähnlichen Umgebung verwenden
+# 4. Wenn Sie eine IDE (z. B. IntelliJ IDEA) verwenden, stellen Sie bitte sicher, dass in den Projekteinstellungen ebenfalls das richtige JDK konfiguriert ist
+
+java=8.0.452-amzn
+```
+
+## 🔧 Fehlerbehebung
+
+### Probleme mit der Java-Version in Git-Hooks
+
+Wenn beim Ausführen von Git-Befehlen Probleme mit der Java-Version auftreten, stellen Sie bitte sicher, dass:
+
+1. ✅ SDKMAN korrekt installiert ist
+2. ✅ die für das Projekt erforderliche Java-Version installiert ist
+3. ✅ SDKMAN in Ihrer Shell-Konfigurationsdatei (z. B. `.bashrc`
+, `.zshrc`
+oder `.bash_profile`
+in der Git Bash) geladen ist
+
+<Callout emoji="💡">
+Wenn Sie SDKMAN nicht installiert haben, verwenden Git-Hooks die standardmäßige Java-Version Ihres Systems. Stellen Sie sicher, dass die
+  Java-Version Ihres Systems mit dem Projekt kompatibel ist.
+
+</Callout>
+
+### Windows-spezifische Probleme
+
+Wenn Sie unter Windows Git in CMD oder PowerShell verwenden, müssen Sie möglicherweise die Umgebungsvariable `JAVA_HOME`
+manuell auf die richtige Java-Version setzen.
+
+#### Einrichten der Umgebungsvariable JAVA_HOME
+
+```powershell
+# PowerShell-Beispiel
+$env:JAVA_HOME = "C:\Users\YourUsername\.sdkman\candidates\java\8.0.452-amzn"
+```
+#### Dauerhafte Einstellung der Umgebungsvariablen
+
+```powershell
+# Systemumgebungsvariablen einrichten (Administratorrechte erforderlich)
+[Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Users\YourUsername\.sdkman\candidates\java\8.0.452-amzn", "User")
+```
+### Häufige Probleme und Lösungen
+
+<ErrorDisplay
+  title="SDKMAN 命令未找到"
+  error="sdk: command not found"
+  code="127"
+  path="/usr/bin:/bin:/usr/sbin:/sbin"
+  details={[
+    'SDKMAN 未正确安装',
+    'shell 配置文件未重新加载',
+    '需要重启终端或重新加载配置',
+  ]}
+/>
+**Lösung**: Stellen Sie sicher, dass die Shell-Konfiguration neu geladen oder das Terminal neu gestartet wurde
+
+<ErrorDisplay
+  title="Java 版本未自动切换"
+  error="Java version not switched automatically"
+  code="0"
+  path="Project directory"
+  details={[
+    '.sdkmanrc 文件不存在或格式错误',
+    'SDKMAN 未正确加载',
+    '需要运行 sdk env 命令',
+  ]}
+/>
+
+**Lösung**: Führen Sie den Befehl `sdk env`
+aus oder überprüfen Sie, ob die Datei `.sdkmanrc`
+vorhanden ist
+
+<ErrorDisplay
+  title="Windows Git hooks 失败"
+  error="Git hooks failed on Windows"
+  code="1"
+  path="CMD/PowerShell environment"
+  details={[
+    '在 CMD 或 PowerShell 中运行 Git',
+    '环境变量配置不正确',
+    '建议使用 Git Bash',
+  ]}
+/>
+**Lösung**: Verwenden Sie Git Bash anstelle von CMD oder PowerShell
+
+## 📚 Weiterführende Ressourcen
+
+### Offizielle Dokumentation
+
+- [Offizielle SDKMAN-Dokumentation](https://sdkman.io/usage)
+- [SDKMAN-Befehlsreferenz](https://sdkman.io/usage#command-reference)
+- [SDKMAN-Installationsanleitung](https://sdkman.io/install)
+
+### Verwandte Blogbeiträge
+
+- [Git-Hooks und Probleme mit mehreren JDK-Umgebungen](/blog/20250619-git-hooks-and-multi-java-env) – Behebung von Java-Versionskonflikten in Git-Hooks
+- [Git-Hooks und Probleme mit der Node.js-Umgebung](/blog/20250619-git-hooks-and-node-env) – Behebung von Problemen mit der Node.js-Umgebung in Git-Hooks
+- [Git-Konfigurationsverwaltung in mehreren Umgebungen](/blog/20250619-multi-environmental-gitconfig) – Verwaltung der Git-Konfiguration in mehreren Umgebungen
+
+### Tool-Empfehlungen
+
+- [Scoop](https://scoop.sh/) – Windows-Paketmanager
+- [Chocolatey](https://chocolatey.org/) – Windows-Paketmanager
+- [Husky](https://typicode.github.io/husky/) – Tool für Git-Hooks
+- [NVM](https://github.com/nvm-sh/nvm) – Node.js-Versionsmanager
+
+---
+
+<Callout emoji="🎉">
+Herzlichen Glückwunsch! Sie haben SDKMAN nun erfolgreich installiert und konfiguriert. Damit können Sie Ihre Java-Versionen besser verwalten und die Konsistenz Ihrer Projekte sicherstellen.
+
+Sollten Sie während der Installation auf Probleme stoßen, können Sie gerne unsere weiteren Artikel zu diesem Thema lesen oder die offizielle Dokumentation konsultieren.
+
+</Callout>

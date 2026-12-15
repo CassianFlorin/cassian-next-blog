@@ -1,0 +1,212 @@
+---
+title: Git-Hooks und Probleme mit der Node-Umgebung
+date: '2025-06-19 23:17:00'
+lastmod: '2026-09-16'
+tags:
+  - Git
+  - 开发习惯
+  - 解决方案
+  - GitHub
+  - Tools
+  - Guide
+  - Java
+  - JavaScript
+summary: >-
+  In der Unternehmensentwicklung kann es vorkommen, dass in Projekten Git-Hooks
+  verwendet werden, darunter auch ein „git pre-commit“-Hook. In diesem Artikel
+  beschreibe ich die Probleme, auf die ich bei der Verwendung von Git-Hooks
+  gestoßen bin.
+tldr: >-
+  Wenn ein Git-Hook die Fehlermeldung „npx: command not found“ ausgibt, liegt
+  die Ursache meist darin, dass der über Homebrew installierte Node nicht mit
+  dem PATH übereinstimmt, auf den der Hook zugreift. Deinstallieren Sie den über
+  Homebrew installierten Node und verwalten Sie ihn stattdessen mit nvm;
+  dasselbe gilt für Java mit SDKMAN und Python mit pyenv.
+draft: false
+faq:
+  - q: Git hook 报 npx command not found 怎么解决
+    a: >-
+      根因通常是用 Homebrew 安装的 Node 与 git hook 拿到的 PATH 不一致。卸掉 brew 版 Node，改用 nvm
+      安装和管理版本。
+  - q: 为什么不推荐用 Homebrew 安装开发语言环境
+    a: Homebrew 安装方便，但会导致路径不一致，git hook 这类非交互式 shell 读不到， 从而执行失败。
+  - q: 各语言应该用什么版本管理工具
+    a: >-
+      Java 用 SDKMAN，Node.js 用 nvm，Python 用 pyenv，并在项目里放 .sdkmanrc、 .nvmrc
+      这类配置文件让团队保持一致。
+sourceHash: eea0eed65a8c7a8a96d14e720ec87400b73ba17ff1dee6eb21ab0abfefc6175d
+translatedAt: '2026-12-15T06:38:05.265Z'
+---
+# Git-Hooks und Probleme mit der Node-Umgebung
+
+## 🧠Ursache
+
+Ich hatte dieses Problem bereits zuvor in [Lösung für Probleme mit Git-Hooks und mehreren JDK-Umgebungen](/blog/20250619-git-hooks-and-multi-java-env) gelöst. Doch heute trat erneut das Problem auf, dass die Hooks 🪝 in der lokalen Node-Umgebung nicht gelesen werden konnten. Das ist wirklich ein unglücklicher Zufall.
+
+<Callout emoji="📖">
+Falls Sie die Lösung für die JDK-Umgebungsprobleme noch nicht gelesen haben, empfehle ich Ihnen, zunächst den Artikel [Git Hooks und die Lösung von Problemen mit mehreren JDK-Umgebungen](/blog/20250619-git-hooks-and-multi-java-env)
+  zu lesen, um zu erfahren, wie man die Java-Umgebung mit SDKMAN verwaltet.
+
+</Callout>
+
+<ErrorDisplay
+  title="Git Hook 环境错误"
+  error="npx: command not found"
+  code="127"
+  path="node_modules/.bin:/opt/homebrew/opt/git/libexec/git-core:/usr/bin:/bin:/usr/sbin:/sbin"
+  details={[
+    'Git hook 无法读取到 node 环境',
+    'node_modules 文件夹中没有 npx 执行文件',
+    'PATH 环境变量配置问题',
+  ]}
+/>
+Der Fehler lautet wie folgt:
+
+```shell
+# Die folgende Zeile enthält die Konfiguration für sdkmanrc
+-e Using java version 8.0.452-amzn in this shell.
+# Hier beginnt mein Problem mit der Node-Umgebung
+.husky/pre-commit: line 16: npx: command not found
+husky - pre-commit script failed (code 127)
+husky - command not found in PATH=node_modules/.bin:/opt/homebrew/opt/git/libexec/git-core:/usr/bin:/bin:/usr/sbin:/sbin
+```
+Wie aus dem obigen Shell-Protokoll ersichtlich ist, kann der Git-Hook meine Node-Umgebung nicht mehr lesen. Außerdem fehlt die ausführbare Datei „npx“ im Ordner „node_modules“, der im Projekt mit „npm install“ installiert wurde.
+
+## ❌ Problem
+
+Mein Entwicklungscomputer ist ein MacBook Pro mit M1 Pro-Prozessor. Ich gehe davon aus, dass einige der Studierenden, die zum ersten Mal mit der Entwicklung auf einem Mac-System in Berührung kommen, bei der Einrichtung ihrer eigenen Shell-Umgebung auf ihrem Computer ebenso wie ich Homebrew verwenden werden.
+Man muss zwar sagen, dass die Installation dieser Tools wirklich bequem ist – ein einfaches „brew install xxx“ genügt. Doch damit gehen auch Probleme mit nicht übereinstimmenden Umgebungen einher.
+
+<EnvironmentComparison
+  environments={[
+    {
+      name: 'Homebrew',
+      path: '/opt/homebrew/bin/',
+      issue: '环境不匹配，与生产环境差异过大',
+      pros: ['安装方便', '包管理统一'],
+      cons: [
+        '路径与标准环境不同',
+        '可能导致兼容性问题',
+        'Git hooks 无法正确识别',
+      ],
+    },
+    {
+      name: '原生环境',
+      path: '/usr/bin/',
+      issue: '生产环境标准',
+      pros: ['与生产环境一致', '兼容性好', 'Git hooks 正常工作'],
+      cons: ['需要手动管理版本', '安装相对复杂'],
+    },
+  ]}
+/>
+
+Bevor ich dieses Dokument verfasste, habe ich meine Shell-Umgebung ausschließlich mit Homebrew eingerichtet.
+Das konkrete Problem besteht darin, dass die mit „brew install“ installierten Dateien im Verzeichnis `/opt/homebrew/bin/` abgelegt werden, was zu Abweichungen gegenüber der nativen Umgebung führt.
+Die meisten Linux- und Unix-Entwickler nutzen Verzeichnisse wie `/usr/bin` oder `/usr/sbin`, um die benötigten ausführbaren Dateien zu finden – dies weicht jedoch stark von der tatsächlichen Produktionsumgebung ab.
+
+## 🔧Lösung
+
+&gt; Da wir nun wissen, wo das Problem liegt, können wir mit der Lösung beginnen!
+&gt; Mein Problem ist, dass `brew install node`
+dazu führt, dass `git hook`
+nicht darauf zugreifen kann.
+&gt; Im Folgenden werde ich erläutern, wie dieses Problem gelöst werden kann.
+
+<Callout emoji="💡">
+Dieses Problem ähnelt dem zuvor gelösten [JDK- Umgebungsproblem](/blog/20250619-git-hooks-and-multi-java-env)
+  , da es sich in beiden Fällen um PATH-Konfigurationsprobleme handelt, die durch Umgebungsmanagement-Tools verursacht werden. Der Unterschied besteht darin, dass wir diesmal die
+  Node.js-Umgebung statt der Java-Umgebung verwalten müssen.
+
+</Callout>
+
+<StepProgress
+  steps={[
+    {
+      title: '卸载 Node',
+      status: 'completed',
+      description: '使用 brew uninstall node 卸载当前环境',
+    },
+    {
+      title: '安装 NVM',
+      status: 'completed',
+      description: '安装 Node Version Manager 进行版本管理',
+    },
+    {
+      title: '安装 Node',
+      status: 'current',
+      description: '使用 NVM 安装指定版本的 Node.js',
+    },
+  ]}
+/>
+### Node deinstallieren
+
+<CopyableCodeBlock
+  code="brew uninstall node"
+  language="shell"
+  title="卸载 Node.js"
+/>
+<CopyableCodeBlock
+  code="npm uninstall npm -g"
+  language="shell"
+  title="卸载 npm（可选）"
+/>
+
+<CopyableCodeBlock
+  code="node -v\nnpm -v"
+  language="shell"
+  title="验证卸载结果"
+/>
+Damit ist die Deinstallation der mit brew installierten Node-Umgebung abgeschlossen. Als Nächstes installieren wir nvm
+
+### nvm installieren
+
+&gt; Was nvm ist, googeln Sie bitte selbst
+
+Wir verwenden die Anweisungen, die der Autor von nvm auf GitHub bereitgestellt hat.
+GitHub: https://github.com/nvm-sh/nvm
+
+<CopyableCodeBlock
+  code="curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash"
+  language="shell"
+  title="安装 NVM"
+/>
+<CopyableCodeBlock code="nvm -v" language="shell" title="验证 NVM 安装" />
+
+<CopyableCodeBlock
+  code="nvm ls-remote"
+  language="shell"
+  title="查看可用的 Node 版本"
+/>
+<CopyableCodeBlock
+  code="nvm install v22.16.0"
+  language="shell"
+  title="安装指定版本的 Node.js"
+/>
+OK. Wenn Sie bis hierher gekommen sind, haben Sie alles erfolgreich abgeschlossen. Nun können Sie das Tool ganz normal verwenden.
+
+## 📝 Zusammenfassung
+
+Durch die Lösung dieses Problems habe ich einige wichtige Erkenntnisse zur Verwaltung der Entwicklungsumgebung gewonnen:
+
+### 🔄 Auswahl der Tools zur Umgebungsverwaltung
+
+1. **Vermeide die Installation von Entwicklungsumgebungen mit Homebrew**: Homebrew ist zwar einfach zu installieren, führt jedoch zu inkonsistenten Pfaden, was die ordnungsgemäße Funktion von Git-Hooks beeinträchtigt
+2. **Verwenden Sie vorzugsweise Versionsverwaltungstools**:
+   - Java-Umgebung: Verwenden Sie [SDKMAN](/blog/20250619-git-hooks-and-multi-java-env) zur Verwaltung
+   - Node.js-Umgebung: Verwenden Sie NVM zur Verwaltung
+   - Python-Umgebung: Verwenden Sie pyenv zur Verwaltung
+
+### 🔗 Verwandte Artikel
+
+- [Git-Hooks und Probleme mit mehreren JDK-Umgebungen lösen](/blog/20250619-git-hooks-and-multi-java-env) – Probleme mit der Java-Umgebung beheben
+- [Anleitung zur Installation und Konfiguration von SDKMAN](/blog/20250619-install-sdkman) – Ausführliche Installationsanleitung für SDKMAN
+
+### 💡 Best Practices
+
+1. **Einheitliche Umgebungsverwaltung**: Verwenden Sie im Team einheitlich dasselbe Tool zur Umgebungsverwaltung.
+2. **Projektkonfiguration**: Fügen Sie dem Projekt entsprechende Konfigurationsdateien hinzu (z. B. `.sdkmanrc`
+, `.nvmrc`
+).
+3. **Dokumentation**: Die Schritte zur Umgebungskonfiguration in der Projektdokumentation festhalten, damit Teammitglieder die Umgebung schnell einrichten können
+
+Auf diese Weise lassen sich Probleme mit der Java- oder Node.js-Umgebung ordnungsgemäß lösen und es wird sichergestellt, dass Git-Hooks ordnungsgemäß funktionieren.
