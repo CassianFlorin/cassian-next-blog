@@ -1,0 +1,252 @@
+---
+title: >-
+  Fehlerbehebung bei der Konfiguration der Codex-CLI-Verbindung zu
+  Proxy-Servern: Ein vollständiger Bericht über die Probleme, die durch einen
+  einzigen 401-Fehler ausgelöst wurden
+date: '2026-07-27 21:30:00'
+lastmod: '2026-08-04'
+tags:
+  - Codex
+  - CLI
+  - 中转站
+  - 排错
+  - AI
+  - Tools
+draft: false
+summary: >-
+  Bei der neuen Version der Codex-CLI (getestet mit v0.145.0) ist der häufigste
+  Fehler beim Einbinden von Drittanbieter-Proxys ein durchgängiger 401-Fehler.
+  Dieser Artikel fasst die korrekte Schreibweise der config.toml, drei häufige
+  Fallstricke und Überprüfungsmethoden zusammen und kann direkt als Checkliste
+  zur Fehlerbehebung verwendet werden.
+tldr: >-
+  Der Schlüssel zur Anbindung von Drittanbieter-Proxys über die Codex-CLI
+  lautet: Die `base_url` muss innerhalb des Blocks `[model_providers.xxx]`
+  stehen und vom obersten `model_provider` darauf verweisen; wird sie direkt auf
+  oberster Ebene angegeben, wird sie von der neuen Version vollständig
+  ignoriert. Verwenden Sie zur Authentifizierung das `experimental_bearer_token`
+  auf oberster Ebene und verlassen Sie sich nicht auf Umgebungsvariablen.
+howto:
+  name: 给 Codex CLI 配置第三方中转站
+  description: >-
+    在 ~/.codex/config.toml 里正确声明 model provider，让 Codex CLI 的请求打到中转站 而不是
+    api.openai.com。
+  steps:
+    - name: 写 provider 块
+      text: >-
+        在 ~/.codex/config.toml 里新建 [model_providers.xxx] 块，填入 name、base_url 和
+        wire_api。base_url 必须写在块内部。
+    - name: 顶层指向 provider
+      text: 设置顶层 model_provider = "xxx"，值必须与 provider 块名完全一致。
+    - name: 配置鉴权
+      text: 用顶层 experimental_bearer_token 填中转站的 key，并检查引号成对且干净， 不要依赖环境变量。
+    - name: 在受信任目录验证
+      text: 用 codex exec 跑一条测试请求，看启动信息里的 provider 是不是你的中转站名， 能正常返回内容就说明链路打通了。
+faq:
+  - q: Codex CLI 报 401 而且请求 url 是 api.openai.com 怎么办
+    a: >-
+      base_url 没有写进 provider 块，或者 provider 没生效。检查顶层 model_provider 的值与
+      [model_providers.xxx] 的块名是否完全一致。
+  - q: 报 401 invalid_api_key、但 url 已经是中转站地址怎么办
+    a: key 本身错了或带了多余字符。最常见的是粘贴时结尾多敲了一个引号，重新复制 key 并确认引号成对干净。
+  - q: '报 Missing environment variable: OPENAI_API_KEY 怎么解决'
+    a: 用了 env_key 但环境变量没设。改用顶层 experimental_bearer_token，命令行启动和 桌面 App 启动都稳。
+  - q: 为什么自定义 provider 读不到 auth.json 里的 key
+    a: >-
+      auth.json 里的 OPENAI_API_KEY 只给内置 openai provider 用。自定义 provider 写 env_key
+      读的是真正的系统环境变量，所以要改用 experimental_bearer_token。
+  - q: 报 Not inside a trusted directory 怎么办
+    a: 加 --skip-git-repo-check，或者在已经信任的目录里运行。
+sourceHash: 7785253673d286db7dd5eb83065d5cd72a6274acfa5652278036c1a86a21af27
+translatedAt: '2026-12-15T06:42:42.509Z'
+---
+# Fehlerbehebung bei der Konfiguration der Codex-CLI-Anbindung an einen Proxy-Server
+
+Bei der Anbindung der neuen Codex-CLI-Version an einen Drittanbieter-Proxy-Server kommt es häufig an einer Stelle zu Problemen: Obwohl die Adresse und der Schlüssel des Proxy-Servers eingegeben wurden, werden die Anfragen immer noch an `api.openai.com`   weitergeleitet und führen schließlich zu `401 Unauthorized`   .
+
+Dieser Beitrag dokumentiert den gesamten Prozess, wie ich die Codex-CLI (einschließlich der in der ChatGPT-Desktop-Version integrierten Codex-CLI, getestet mit **v0.145.0**) mit einem Proxy verbunden habe: die korrekte Konfigurationsweise, drei Fallstricke, in die man unweigerlich tappen wird, sowie die Überprüfung, ob die Verbindung tatsächlich funktioniert. Der Beitrag kann direkt als Checkliste zur Fehlerbehebung verwendet werden.
+
+<Callout emoji="🧭">
+
+  Fazit in einem Satz:
+  &lt;strong&gt;
+    <code>base_url</code>
+
+  muss in den Block <code>[model_providers.xxx]</code>{' '}
+
+  geschrieben werden und dann über den obersten
+    <code>model_provider</code>
+
+  darauf verwiesen werden
+  &lt;/strong&gt;
+  . Wenn <code>base_url</code>
+
+  direkt auf oberster Ebene steht, wird es von der neuen Codex-Version komplett ignoriert.
+
+</Callout>
+
+  
+
+## Fazit vorweg: Die korrekte config.toml
+
+Die Konfigurationsdatei befindet sich in `~/.codex/config.toml`   (unter Windows in `C:\Users\你\.codex\config.toml`   ). Die folgende minimale Konfiguration funktioniert:
+
+```toml
+model = "gpt-5.6-sol"          # 换成中转站支持的模型名
+model_reasoning_effort = "high"
+model_provider = "qnvip"       # 指向下面的 provider 块
+experimental_bearer_token = 'sk-xxxxxxxx'   # 中转站的 key，鉴权用
+
+[model_providers.qnvip]
+name = "qnvip"
+base_url = "http://中转站域名/v1"
+wire_api = "responses"         # 中转站不支持 responses 就改成 "chat"
+```
+
+  
+
+Strukturell müssen nur drei Dinge übereinstimmen:
+
+1. Der Wert von `model_provider`   auf oberster Ebene muss mit dem Wert von `xxx`   in `[model_providers.xxx]`   übereinstimmen.
+2. `base_url`   muss innerhalb des provider-Blocks stehen, nicht auf oberster Ebene.
+3. Für die Authentifizierung wird `experimental_bearer_token`   auf oberster Ebene verwendet, unabhängig von Umgebungsvariablen.
+
+## Wie sieht die Fehlermeldung aus?
+
+Wenn keine Verbindung hergestellt werden kann, sieht die typische Fehlermeldung wie folgt aus:
+
+<ErrorDisplay
+  title="请求根本没走中转站"
+  error="401 Unauthorized: Incorrect API key provided: sk-xxxx..."
+  code="invalid_api_key"
+  path="https://api.openai.com/v1/responses"
+  details={[
+    '报错里的 url 是 api.openai.com，而不是你的中转站域名',
+    '说明 Codex 用的是内置 openai provider，没读到你的配置',
+    '中转站的 key 拿到官方接口当然无效 → 401',
+  ]}
+/>
+<Callout emoji="🔍">
+
+  Der erste Schritt bei der Fehlerbehebung ist immer &lt;strong&gt; die URL in der Fehlermeldung zu überprüfen &lt;/strong&gt;: Wenn es sich um {' '}
+  <code>api.openai.com</code>
+
+  handelt, liegt das Problem darin, dass der Provider nicht aktiv ist; wenn die URL
+  bereits die Domain Ihres Proxy-Servers ist, liegt das Problem beim Schlüssel oder bei <code>wire_api</code>{' '}
+
+  . Dieses Anzeichen hilft Ihnen, die Hälfte der Umwege zu vermeiden.
+
+</Callout>
+
+  ## Drei häufige Fallstricke
+
+### Fallstrick 1: `base_url`   direkt auf oberster Ebene → wird komplett ignoriert (Hauptursache)
+
+Dies ist der Grund, warum die meisten Leute hier nicht weiterkommen. Die neue Codex-Version **erkennt `base_url`   auf oberster Ebene nicht an**. Wenn kein `[model_providers.xxx]`   -Block vorhanden ist, der auf `model_provider`   verweist, greift sie auf den integrierten OpenAI-Provider zurück und schreibt fest codiert auf `api.openai.com`   .
+
+| Schreibweise                                          | Ergebnis                                                          |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| ❌ `base_url`   direkt auf oberster Ebene geschrieben                      | Wird stillschweigend ignoriert, ohne Fehlermeldung; die Anfrage wird an `api.openai.com`   weitergeleitet, was schließlich zu einem 401-Fehler führt |
+| ✅ `base_url`   in den Block `[model_providers.xxx]`   geschrieben | Wirkt in Verbindung mit `model_provider`   auf oberster Ebene, die Anfrage wird korrekt an die Zwischenstation weitergeleitet            |
+
+Falsche Schreibweise (direkt auf oberster Ebene geschrieben, ungültig):
+
+```toml
+base_url = "http://中转站域名/v1"   # ❌ 被忽略
+wire_api = "responses"
+```
+
+  
+
+### Fallstrick 2: Ein zusätzliches Anführungszeichen am Ende des Schlüssels
+
+Beim Kopieren und Einfügen des Schlüssels kann man sich sehr leicht vertippen, z. B. bei `'sk-...4eb5"'`   – das überflüssige `"`   am Ende wird als Teil des Schlüssels interpretiert und verfälscht den gesamten Schlüssel, sodass selbst bei erfolgreicher Provider-Zuordnung auf der Seite der Zwischenstation `invalid_api_key`   gemeldet wird.
+
+<Callout emoji="✂️">
+
+  Überprüfen Sie, ob die Anführungszeichen &lt;strong&gt; paarweise und korrekt &lt;/strong&gt; gesetzt sind
+  : Einfache Anführungszeichen mit einfachen Anführungszeichen, doppelte Anführungszeichen mit doppelten Anführungszeichen – keine Vermischung dazwischen. Nach dem Einfügen des Schlüssels
+  bewegen Sie den Cursor an das Zeilenende, um sicherzustellen, dass keine überflüssigen Zeichen vorhanden sind.
+
+</Callout>
+
+  
+
+### Problem 3: Benutzerdefinierter Provider wird nicht gelesen `auth.json`   
+
+Im integrierten Codex der ChatGPT-Desktop-Version gibt es einen Eintrag `auth.json`   , dessen Inhalt `OPENAI_API_KEY`   **nur für den integrierten OpenAI-Provider gilt**. Wenn ein benutzerdefinierter Provider `env_key = "OPENAI_API_KEY"`   angibt, liest er die tatsächlichen Systemumgebungsvariablen und nicht `auth.json`   , was zu folgender Fehlermeldung führt:
+
+```text
+Missing environment variable: OPENAI_API_KEY
+```
+
+  
+
+Zwei Lösungsansätze, wobei der erste empfohlen wird:
+
+- ✅ **Verwende `experimental_bearer_token`   auf oberster Ebene**: Dies ist unabhängig von Umgebungsvariablen und funktioniert sowohl beim Start über die Befehlszeile als auch beim Start der Desktop-App zuverlässig.
+- ⚠️ Oder verwende tatsächlich `export OPENAI_API_KEY=sk-xxx`   und schreibe dann `env_key = "OPENAI_API_KEY"`   in den Provider. Beachte, dass die Desktop-App beim Start die Exporte aus `~/.zshrc`   **nicht unbedingt übernimmt**, was zu unvorhersehbaren Ergebnissen führen kann.
+
+## Konfigurationsablauf im Überblick
+
+Wenn man die drei oben genannten Fallstricke in konkrete Schritte umsetzt, ergibt sich folgender Pfad:
+
+<StepProgress
+  steps={[
+    {
+      title: '写 provider 块',
+      status: 'completed',
+      description: '在 [model_providers.xxx] 里填 name、base_url、wire_api',
+    },
+    {
+      title: '顶层指向 provider',
+      status: 'completed',
+      description: '设置 model_provider = "xxx"，与块名一致',
+    },
+    {
+      title: '配置鉴权',
+      status: 'completed',
+      description: '用 experimental_bearer_token 填中转站 key，检查引号成对',
+    },
+    {
+      title: '在受信任目录验证',
+      status: 'current',
+      description: '用 codex exec 跑一条测试请求，确认 provider 生效',
+    },
+  ]}
+/>
+
+  
+
+## Überprüfungsmethode
+
+Die Ausführung muss in einem **vertrauenswürdigen Verzeichnis** erfolgen, andernfalls wird `Not inside a trusted directory`   gemeldet:
+
+```bash
+cd /受信任的项目目录
+echo "只回复两个字:成功" | codex exec --skip-git-repo-check
+```
+
+  
+
+Überprüfen Sie in den Startinformationen, ob `provider:`   der Name Ihres Zwischenstations ist und ob Inhalte normal zurückgegeben werden. Wenn die Meldung „Erfolgreich“ angezeigt wird, bedeutet dies, dass die gesamte Verbindung hergestellt wurde.
+
+## Schnellübersicht über Fehlermeldungen
+
+Häufige Fehlermeldungen und die entsprechenden Ursachen wurden in einer Tabelle zusammengefasst. Bei Problemen können Sie direkt nachschlagen:
+
+| Fehlermeldung                                           | Ursache                                            | Behebung                                                      |
+| ---------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| 401 und die URL lautet `api.openai.com`                    | `base_url`   Der Provider-Block wurde nicht aufgerufen / der Provider ist nicht aktiv   | Überprüfen Sie, ob `model_provider`   und `[model_providers.xxx]`   übereinstimmen |
+| 401 `invalid_api_key`   (URL ist ein Zwischenstation)          | Falscher Schlüssel / Schlüssel enthält überflüssige Zeichen                         | Schlüssel erneut kopieren, prüfen, ob die Anführungszeichen paarweise und fehlerfrei sind                            |
+| `Missing environment variable: OPENAI_API_KEY`   | `env_key`   wird verwendet, aber die Umgebungsvariable ist nicht gesetzt                   | `experimental_bearer_token`   verwenden                          |
+| 404 / Pfadfehler                                 | `wire_api`   wurde auf `responses`   gesetzt, aber der Proxy unterstützt nur „chat“ | Ändern Sie es in `"chat"`   ; oder überprüfen Sie, ob bei `base_url`   in `/v1`   zu viele oder zu wenige Zeichen vorhanden sind      |
+| `Not inside a trusted directory`                  | Befindet sich nicht im vertrauenswürdigen Verzeichnis                                  | Fügen Sie `--skip-git-repo-check`   hinzu oder führen Sie es in einem vertrauenswürdigen Verzeichnis aus             |
+
+<Callout emoji="📌">
+
+  Drei wichtige Regeln zum Abschluss:
+  &lt;strong&gt;base_url in den Block einfügen, key ohne Anführungszeichen, Authentifizierung mit bearer_token&lt;/strong&gt;.
+  Die meisten Probleme bei der Verbindung zu Relay-Servern lassen sich auf diese drei Punkte zurückführen.
+
+</Callout>

@@ -1,0 +1,323 @@
+---
+title: >-
+  Was ist Obsidian: Von der Installation bis zum Öffnen der Wissensdatenbank
+  über die Befehlszeile
+date: '2026-05-23'
+lastmod: '2026-08-04'
+tags:
+  - Obsidian
+  - 个人知识管理
+  - Tools
+  - Guide
+summary: >-
+  Obsidian ist ein Wissensmanagement-Tool, das auf lokalen Markdown-Dateien
+  basiert. Dieser Artikel stellt die Kernkonzepte, die Installation, die
+  Erstellung von Vaults sowie das Lesen und Schreiben von Notizen über die
+  Befehlszeile mit der Obsidian-CLI vor.
+tldr: >-
+  Obsidian ist ein Wissensmanagement-Tool zur Verwaltung lokaler
+  Markdown-Dateien: Ein „Vault“ entspricht einem gewöhnlichen Ordner, eine Notiz
+  einer .md-Datei. Gerade weil das Wissen in Form von Dateien und doppelten
+  Verknüpfungen vorliegt, können Skripte, die Befehlszeile und der Agent direkt
+  darauf zugreifen und es bearbeiten.
+draft: false
+definedTerm:
+  name: Obsidian
+  description: >-
+    一个基于本地 Markdown 文件的知识管理工具。每篇笔记通常就是电脑里的一个 .md 文件，这些文件所在的文件夹被称为
+    Vault，笔记之间可以用双链互相连接。
+  sameAs:
+    - 'https://obsidian.md'
+faq:
+  - q: Obsidian 的 Vault 是什么
+    a: >-
+      Vault 是 Obsidian 管理的一整个知识库，本质上就是电脑里的一个普通文件夹。 Obsidian 打开的不是某一篇笔记，而是整个
+      Vault。
+  - q: Obsidian 和普通云笔记有什么区别
+    a: >-
+      最大的区别是笔记以本地 Markdown 文件的形式存在，而不是只存在某个在线产品的
+      数据库里。你可以自己备份、同步、迁移，也可以用其他编辑器或脚本打开它们。
+  - q: Obsidian 的双链怎么用
+    a: '在笔记里写 [[另一篇笔记名]] 就能链接过去。时间久了你得到的不是一堆孤立文档， 而是一个互相连接的知识网络，图谱视图只是把这些连接画出来而已。'
+  - q: 可以用命令行操作 Obsidian 吗
+    a: >-
+      可以。Obsidian CLI 支持从命令行查看 Vault、创建笔记、向已有笔记追加内容和 搜索。先确认本机能运行 obsidian
+      help，创建、追加、读取三个命令连起来就是最小 的命令行闭环。
+sourceHash: 07901312e0aa76ee182ce8b5ab7748a04b35c3929aecb104ff9c9370267757a1
+translatedAt: '2026-12-15T06:42:37.512Z'
+---
+# Was ist Obsidian: Von der Installation bis zum Öffnen der Wissensdatenbank über die Befehlszeile
+
+Wenn Sie zum ersten Mal von Obsidian hören, sollten Sie es zunächst nicht als etwas allzu Kompliziertes betrachten.
+
+Im Wesentlichen handelt es sich um ein Notiztool zur Verwaltung lokaler Markdown-Dateien. Jede Notiz, die Sie verfassen, ist in der Regel eine Datei namens `.md` auf Ihrem Computer;Diese Dateien befinden sich in einem gewöhnlichen Ordner, den Obsidian als „Vault“ bezeichnet.
+
+Obsidian ist also nicht „nur ein weiteres Cloud-Notizprogramm“, sondern eher eine Wissensdatenbank, die einem Dateisystem ähnelt: Die Inhalte befinden sich lokal, das Format ist offen, die Verzeichnisstruktur ist einsehbar und Notizen können miteinander verlinkt werden.
+
+## Welche Probleme löst Obsidian?
+
+Herkömmliche Notizprogramme legen den Schwerpunkt meist auf das Festhalten: Was einem heute in den Sinn kommt, wird einfach aufgeschrieben. Obsidian eignet sich hingegen besser für den langfristigen Aufbau einer Wissenssammlung: Was heute notiert wird, kann in Zukunft durchsucht, verlinkt, organisiert und wiederverwendet werden.
+
+Es verfügt über einige entscheidende Merkmale.
+
+Erstens: **Notizen sind lokale Dateien**.Dein Wissen befindet sich nicht nur in der Datenbank eines Online-Dienstes, sondern in Ordnern auf deinem eigenen Computer. Du kannst Backups erstellen, Daten synchronisieren und migrieren sowie die Dateien mit anderen Editoren öffnen.
+
+Zweitens: **Das Format ist Markdown**. Markdown ist ein sehr schlankes Textformat, das sich sowohl für Menschen zum Lesen als auch für die maschinelle Verarbeitung eignet.Überschriften, Listen, Code-Blöcke, Zitate und Links lassen sich alle mit einfachem Text darstellen.
+
+Drittens: **Notizen können miteinander verknüpft werden**. Wenn du in Obsidian `[[项目复盘]]` eingibst, kannst du einen Link zu einer anderen Notiz erstellen. Mit der Zeit erhältst du so nicht nur eine Ansammlung isolierter Dokumente, sondern ein miteinander vernetztes Wissensnetzwerk.
+
+Viertens: **Es lässt sich gut mit Automatisierungstools kombinieren**. Da Notizen im Grunde Dateien sind, können Skripte, Agenten und Befehlszeilentools diese Inhalte lesen und schreiben. Das ist auch der Grund, warum es sich hervorragend als Grundlage für eine persönliche Wissensdatenbank eignet.
+
+## Einige grundlegende Konzepte
+
+Vor der Installation ist es sehr hilfreich, zunächst einige Begriffe zu verstehen.
+
+### Vault
+
+Ein „Vault“ ist die gesamte Wissensdatenbank, die von Obsidian verwaltet wird. Man kann sich das wie einen gewöhnlichen Ordner vorstellen, zum Beispiel:
+
+```text
+我的知识库/
+├── 工作/
+├── 学习/
+├── 项目/
+└── 日记/
+```
+
+Obsidian öffnet nicht eine bestimmte Notiz, sondern den gesamten Vault. Eine Person kann mehrere Vaults haben, aber zu Beginn empfiehlt es sich, nur einen anzulegen.
+
+### Note
+
+Eine „Note“ ist eine Notiz, die in der Regel einer `.md` -Datei entspricht.
+
+Wenn du beispielsweise in Obsidian eine Notiz mit dem Namen `什么是 Agent` erstellst, siehst du im Dateisystem normalerweise Folgendes:
+
+```text
+什么是 Agent.md
+```
+
+Das ist wichtig: Obsidian sperrt deine Inhalte nicht in einem seltsamen Format ein.
+
+### Link
+
+Ein „Link“ ist eine Verknüpfung zwischen Notizen.
+
+```markdown
+这篇文章和 [[Agent 与 Obsidian 工作流]] 有关。
+```
+
+Wenn du auf diesen Link klickst, öffnet Obsidian die entsprechende Notiz. Falls diese Notiz noch nicht existiert, kann sie direkt erstellt werden.
+
+### Graph View
+
+Die „Graph View“ ist die Graph-Ansicht von Obsidian. Sie stellt Notizen als Punkte und Links als Linien dar.
+
+Viele, die zum ersten Mal mit Obsidian in Berührung kommen, sind von der Graph-Ansicht fasziniert, doch sie ist nicht das Wesentliche. Der wahre Wert liegt darin, dass du beim Verfassen von Notizen aktiv Verbindungen herstellst – die Graph-Ansicht ist lediglich die visuelle Darstellung dieser Verbindungen.
+
+## Obsidian installieren
+
+Am sichersten ist es, die Software von der offiziellen Obsidian-Website herunterzuladen:
+
+[https://obsidian.md/download](https://obsidian.md/download)
+
+Wähle die für dein System passende Version aus:
+
+- macOS: Lade `.dmg` herunter und ziehe die Datei in den Ordner „Programme“.
+- Windows: Lade das Installationspaket herunter und folge den Anweisungen des Installationsassistenten.
+- Linux: Wähle je nach Distribution AppImage, deb, rpm oder ein anderes Format aus.
+
+Öffnen Sie Obsidian nach Abschluss der Installation. Beim ersten Start werden Sie aufgefordert, entweder einen neuen „Vault“ zu erstellen oder einen vorhandenen Ordner zu öffnen.
+
+Wenn Sie ein neuer Nutzer sind, empfehle ich, einen neuen „Vault“ zu erstellen.
+
+## Den ersten „Vault“ erstellen
+
+Ich empfehle, zu Beginn keine komplizierte Verzeichnisstruktur zu entwerfen, sondern zunächst eine Struktur zu erstellen, mit der Sie loslegen können.
+
+Erstellen Sie beispielsweise einen Vault mit dem Namen:
+
+```text
+My Knowledge Base
+```
+
+und legen Sie darin einige Ordner an:
+
+```text
+Inbox/
+Projects/
+Knowledge/
+Outputs/
+```
+
+Diese vier Ordner reichen für den Einstieg aus:
+
+- `Inbox`: Vorläufige Einträge; hier werden zunächst noch nicht sortierte Inhalte abgelegt.
+- `Projects`: Projektabläufe, Sitzungsprotokolle, Fehlerbehebungsprotokolle.
+- `Knowledge`: Konzepte, Methoden und Erfahrungen, die langfristig wiederverwendet werden können.
+- `Outputs`: Inhalte, die für die Veröffentlichung als Blogbeitrag, Dokument oder Vorschlag vorbereitet werden.
+
+Die Verzeichnisstruktur muss zu Beginn nicht perfekt sein. Der Vorteil von Obsidian ist, dass es sich um Ordner handelt, die später jederzeit angepasst werden können.
+
+## Die erste Notiz schreiben
+
+Erstelle zunächst eine ganz einfache Notiz, zum Beispiel:
+
+```text
+我的第一篇 Obsidian 笔记
+```
+
+Der Inhalt könnte wie folgt lauten:
+
+```markdown
+# Meine erste Obsidian-Notiz
+
+今天开始用 Obsidian 管理自己的知识库。
+
+## 我想解决的问题
+
+- 不想让有价值的讨论只留在聊天记录里。
+- 希望项目经验下次还能被找回来。
+- 希望长期积累可以变成文章、文档或方案。
+
+## 相关笔记
+
+- [[个人知识管理]]
+- [[Agent 与 Obsidian 工作流]]
+```
+
+Damit hast du bereits die Kernfunktionen von Obsidian genutzt: Markdown, Dateien und Links.
+
+## Was ist die Obsidian-CLI?
+
+Die Desktop-Version von Obsidian ist hauptsächlich für die Nutzung durch Menschen gedacht: App öffnen, Notizen bearbeiten, Inhalte suchen, Links anzeigen.
+
+Die CLI hingegen ist für die Befehlszeile und Automatisierungsszenarien ausgelegt: Notizen im Terminal lesen, erstellen, suchen und Inhalte hinzufügen. Auf diese Weise können Agenten oder Skripte mit Ihrer Wissensdatenbank zusammenarbeiten.
+
+Ein wichtiger Hinweis: Obsidian unterstützt zwei gängige Schnittstellen für die Automatisierung.
+
+Die erste ist die `obsidian://` -URI. Über einen Link kannst du damit einen Vault öffnen, Notizen öffnen, Notizen erstellen oder eine Suche auslösen – ideal für die anwendungsübergreifende Zusammenarbeit.
+
+Die zweite ist die Obsidian-CLI, also die Verwendung von `obsidian` -Befehlen im Terminal. Sie eignet sich für Skripte, Agenten und komplexere Automatisierungsprozesse.
+
+Um die CLI zu aktivieren, stellen Sie zunächst sicher, dass Sie eine neuere Version der Obsidian-Desktop-Anwendung installiert haben, und öffnen Sie dann in Obsidian:
+
+```text
+Settings -> General -> Command line interface
+```
+
+Nach der Aktivierung registrieren Sie die CLI gemäß den Anweisungen auf dem Bildschirm im System-PATH. Starten Sie das Terminal nach Abschluss der Registrierung neu.
+
+Unter macOS wird nach der Registrierung in der Regel folgender Eintrag erstellt:
+
+```bash
+/usr/local/bin/obsidian
+```
+
+Unter Windows stellt das Installationsprogramm einen Terminal-Weiterleitungseintrag bereit; unter Linux wird die CLI in der Regel unter `~/.local/bin/obsidian` abgelegt. Sie müssen sicherstellen, dass `~/.local/bin` bereits in `PATH` enthalten ist.
+
+Sie können dies zunächst überprüfen:
+
+```bash
+command -v obsidian
+obsidian help
+```
+
+Falls `command -v obsidian` keine Ausgabe liefert, können Sie auch Folgendes überprüfen:
+
+```bash
+ls -l /usr/local/bin/obsidian
+/usr/local/bin/obsidian help
+```
+
+Wenn diese Befehle nicht vorhanden sind, bedeutet dies, dass auf Ihrem System noch keine direkt aufrufbare Obsidian-CLI vorhanden ist. Stellen Sie in diesem Fall zunächst sicher, dass die Desktop-Version von Obsidian ordnungsgemäß installiert und geöffnet ist, und kehren Sie dann zu den Einstellungen zurück, um die CLI zu aktivieren und zu registrieren.
+
+Außerdem muss die Obsidian-App selbst laufen, wenn Sie CLI-Befehle ausführen.
+
+## Vaults mit der CLI anzeigen
+
+Sobald die CLI ordnungsgemäß funktioniert, können Sie zunächst prüfen, welche Befehle verfügbar sind:
+
+```bash
+obsidian help
+```
+
+Wenn Sie mehrere Vaults haben, können Sie den Namen eines Vaults angeben:
+
+```bash
+obsidian vault="My Knowledge Base" files
+```
+
+Nachdem die Dateien aufgelistet wurden, können Sie eine bestimmte Notiz lesen:
+
+```bash
+obsidian vault="My Knowledge Base" read path="Knowledge/个人知识管理.md"
+```
+
+Sie können auch Informationen zu einer bestimmten Datei anzeigen:
+
+```bash
+obsidian vault="My Knowledge Base" file path="Knowledge/个人知识管理.md"
+```
+
+Hier gibt es zwei häufig verwendete Parameter, die unterschieden werden müssen:
+
+- `file=` entspricht eher einer Suche nach dem Namen der Notiz und ähnelt der Wikilink-Funktionalität in Obsidian.
+- `path=` ist der genaue Dateipfad und eignet sich für Skripte und den Agent.
+
+In automatisierten Szenarien empfehle ich eher die Verwendung von `path=`, da dieser Parameter eindeutiger ist.
+
+## Notizen über die CLI erstellen und ergänzen
+
+Eine neue Notiz erstellen:
+
+```bash
+obsidian vault="My Knowledge Base" create path="Inbox/今天的想法.md" content="今天开始整理 Obsidian 工作流。"
+```
+
+Inhalt zu einer bestehenden Notiz hinzufügen:
+
+```bash
+obsidian vault="My Knowledge Base" append path="Inbox/今天的想法.md" content="\n\n## 后续行动\n\n- 整理目录结构\n- 建立第一组链接"
+```
+
+Lesen und Überprüfen:
+
+```bash
+obsidian vault="My Knowledge Base" read path="Inbox/今天的想法.md"
+```
+
+Diese drei Befehle bilden zusammen den kleinsten geschlossenen Befehlszyklus: Erstellen, Ergänzen, Lesen.
+
+## Notizen über die CLI suchen
+
+Wenn der Vault größer wird, gewinnt die Suche an Bedeutung.
+
+```bash
+obsidian vault="My Knowledge Base" search query="Agent"
+```
+
+Wenn du möchtest, dass der Agent dir dabei hilft, den historischen Kontext zu finden, kannst du ihn in der Regel zunächst suchen lassen, dann die relevanten Notizen lesen und schließlich die vorhandenen Schlussfolgerungen zusammenfassen.
+
+Dieser Prozess ist wesentlich stabiler als das bloße Verlassen auf Chat-Protokolle, da das Wissen an einem Ort gespeichert ist, den du sehen, bearbeiten und überprüfen kannst.
+
+## Empfohlene Reihenfolge für den Einstieg
+
+Wenn Sie Obsidian zum ersten Mal verwenden, empfehle ich folgende Reihenfolge:
+
+1. Installieren Sie die Desktop-Version von Obsidian.
+2. Erstellen Sie einen Vault.
+3. Schreiben Sie Ihre erste Markdown-Notiz.
+4. Lernen Sie, wie man mit `[[笔记名]]` Links erstellt.
+5. Überprüfen Sie, ob `obsidian help` auf Ihrem Rechner läuft.
+6. Erstelle, lese und suche eine Notiz über die CLI.
+7. Überlege dir dann, den Agent für die Organisation und Wiederverwendung einzusetzen.
+
+Installiere nicht gleich zu Beginn viele Plugins und entwirf auch keine komplexen Kategorisierungen. Durchlaufe zunächst einmal den gesamten Prozess – von der Eingabe über die Organisation und Speicherung bis hin zur Wiederverwendung – mit einer echten Information.
+
+## Nächster Schritt: Den Agent mit Obsidian nutzen
+
+Sobald Sie Vault, Markdown, Links und die CLI verstanden haben, ist die Kombination aus Agent und Obsidian leicht nachvollziehbar.
+
+Obsidian speichert langfristiges Wissen, während der Agent für das Auslesen, Aufbereiten, Verknüpfen und Umschreiben zuständig ist. Sie können eine Diskussion in Notizen zusammenfassen oder den Agent alte Notizen nach Kontext durchsuchen lassen, um daraus neue Artikel, Dokumente oder Konzepte zu generieren.
+
+Lesen Sie im nächsten Beitrag weiter: [Agent und Obsidian: Verwandeln Sie Ihre persönliche Wissensdatenbank in ein umsetzbares zweites Gehirn](/blog/20260515-agent-obsidian-knowledge-workflow).

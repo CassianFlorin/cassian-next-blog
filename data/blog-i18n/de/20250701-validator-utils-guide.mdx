@@ -1,0 +1,1052 @@
+---
+title: >-
+  Ausführliche Erläuterung der Tool-Klasse „ValidatorUtils“:
+  Validierungsfunktionen für Personalausweise, Handynummern, Bankkarten usw.
+date: '2025-07-01 16:00:00'
+lastmod: '2026-08-04'
+tags:
+  - Java
+  - 工具类
+  - 验证
+  - 开发习惯
+  - Tools
+  - Tips
+draft: false
+summary: >-
+  Ausführliche Einführung in die Funktionen und die Verwendung der Tool-Klasse
+  „ValidatorUtils“, einschließlich häufig verwendeter Validierungsfunktionen wie
+  der Überprüfung von Personalausweisnummern, Handynummern und
+  Bankkartennummern, sowie zahlreiche Anwendungsbeispiele.
+tldr: >-
+  ValidatorUtils ist eine Java-Validierungsklasse, die folgende Bereiche
+  abdeckt: Personalausweise (Umwandlung von 15 auf 18 Stellen, Datenextraktion),
+  Handynummern (Erkennung des Netzbetreibers), Bankkarten (Typenerkennung),
+  E-Mail-Adressen, Passwortstärke sowie URLs und IP-Adressen. Die Validierung
+  mittels regulärer Ausdrücke ist mit einem Leistungsaufwand verbunden; in
+  Szenarien mit hoher Parallelität muss ein eigener Cache hinzugefügt werden.
+sourceHash: 2deb5e2ff5fd3e4b1b66a2d826ebeb9dba35cef6ec7fb159a9c714458d50454f
+translatedAt: '2026-12-15T06:38:14.046Z'
+---
+# Ausführliche Erläuterung der Utility-Klasse „ValidatorUtils“
+
+In der täglichen Entwicklungsarbeit ist die Datenvalidierung ein äußerst wichtiger Schritt. Ob bei der Benutzerregistrierung, der Dateneingabe oder dem Datenimport – Daten in verschiedenen Formaten müssen stets validiert werden. In diesem Artikel werden die Funktionen und die Verwendung der Utility-Klasse `ValidatorUtils` ausführlich vorgestellt.
+
+## 🎯 Überblick über die Utility-Klasse
+
+`ValidatorUtils` ist eine leistungsstarke Java-Validierungsklasse, die folgende Hauptfunktionen bietet:
+
+- **Validierung von Personalausweisnummern**: Unterstützt die Validierung von 15-stelligen und 18-stelligen chinesischen Personalausweisnummern
+- **Validierung von Handynummern**: Formatprüfung für Handynummern auf dem chinesischen Festland und Erkennung des Netzbetreibers
+- **Validierung von Bankkartennummern**: Formatprüfung für Bankkartennummern und Erkennung des Kartentyps
+- **Sonstige Validierungen**: E-Mail-Adressen, Passwortstärke, URLs, IP-Adressen usw.
+
+## 📋 Validierung von Personalausweisnummern
+
+### Grundlegende Validierung
+
+```java
+// Überprüfung einer 18-stelligen Personalausweisnummer
+String idCard18 = "110101199001011234";
+boolean isValid = ValidatorUtil.isValidIdCard(idCard18);
+System.out.println("身份证是否有效: " + isValid); // true
+
+// Überprüfung einer 15-stelligen Personalausweisnummer
+String idCard15 = "110101900101123";
+boolean isValid15 = ValidatorUtil.isValidIdCard(idCard15);
+System.out.println("15位身份证是否有效: " + isValid15); // true
+```
+
+### Extrahieren von Personalausweisdaten
+
+```java
+String idCard = "110101199001011234";
+
+// Geburtsdatum abrufen
+String birthDate = ValidatorUtil.getIdCardBirthDate(idCard);
+System.out.println("出生日期: " + birthDate); // 1990-01-01
+
+// Geschlecht ermitteln
+String gender = ValidatorUtil.getIdCardGender(idCard);
+System.out.println("性别: " + gender); // 男
+
+// Provinzangaben abrufen
+String province = ValidatorUtil.getIdCardProvince(idCard);
+System.out.println("省份: " + province); // 北京
+```
+
+### Umwandlung von 15-stelligen in 18-stellige Nummern
+
+```java
+String idCard15 = "110101900101123";
+String idCard18 = ValidatorUtil.convert15To18(idCard15);
+System.out.println("转换后的18位身份证: " + idCard18);
+```
+
+## 📱 Validierung von Handynummern
+
+### Grundlegende Validierung
+
+```java
+// Überprüfung des Formats von Handynummern
+String mobile = "13812345678";
+boolean isValid = ValidatorUtil.isValidMobile(mobile);
+System.out.println("手机号是否有效: " + isValid); // true
+
+// Überprüfung ungültiger Handynummern
+String invalidMobile = "12345678901";
+boolean isInvalid = ValidatorUtil.isValidMobile(invalidMobile);
+System.out.println("无效手机号: " + isInvalid); // false
+```
+
+### Erkennung des Netzbetreibers
+
+```java
+String mobile = "13812345678";
+String operator = ValidatorUtil.getMobileOperator(mobile);
+System.out.println("运营商: " + operator); // 中国移动
+
+// Handynummern verschiedener Netzbetreiber
+String[] mobiles = {
+    "13812345678", // 中国移动
+    "18612345678", // 中国联通
+    "18912345678"  // 中国电信
+};
+
+for (String phone : mobiles) {
+    String op = ValidatorUtil.getMobileOperator(phone);
+    System.out.println(phone + " -> " + op);
+}
+```
+
+### Formatierungsfunktionen
+
+```java
+String mobile = "13812345678";
+
+// Formatierte Anzeige
+String formatted = ValidatorUtil.formatMobile(mobile);
+System.out.println("格式化: " + formatted); // 138 1234 5678
+
+// Zwischenziffern ausblenden
+String masked = ValidatorUtil.maskMobile(mobile);
+System.out.println("隐藏后: " + masked); // 138****5678
+```
+
+## 💳 Validierung von Bankkarten
+
+### Grundlegende Überprüfung
+
+```java
+// Überprüfung von Bankkartennummern
+String bankCard = "6222021234567890123";
+boolean isValid = ValidatorUtil.isValidBankCard(bankCard);
+System.out.println("银行卡是否有效: " + isValid); // true
+
+// Kreditkartenüberprüfung
+String creditCard = "6222021234567890123";
+boolean isCredit = ValidatorUtil.isCreditCard(creditCard);
+System.out.println("是否为信用卡: " + isCredit);
+
+// Überprüfung von Debitkarten
+boolean isDebit = ValidatorUtil.isDebitCard(creditCard);
+System.out.println("是否为借记卡: " + isDebit);
+```
+
+### Erkennung des Bankkartentyps
+
+```java
+String bankCard = "6222021234567890123";
+String cardType = ValidatorUtil.getBankCardType(bankCard);
+System.out.println("银行卡类型: " + cardType); // 工商银行借记卡
+```
+
+### Formatierungsfunktion
+
+```java
+String bankCard = "6222021234567890123";
+
+// Formatierte Anzeige
+String formatted = ValidatorUtil.formatBankCard(bankCard);
+System.out.println("格式化: " + formatted); // 6222 0212 3456 7890 123
+
+// Zwischenziffern ausblenden
+String masked = ValidatorUtil.maskBankCard(bankCard);
+System.out.println("隐藏后: " + masked); // 6222 **** **** 0123
+```
+
+## 📧 Weitere Überprüfungsfunktionen
+
+### E-Mail-Überprüfung
+
+```java
+String email = "test@example.com";
+boolean isValid = ValidatorUtil.isValidEmail(email);
+System.out.println("邮箱是否有效: " + isValid); // true
+
+String invalidEmail = "invalid-email";
+boolean isInvalid = ValidatorUtil.isValidEmail(invalidEmail);
+System.out.println("无效邮箱: " + isInvalid); // false
+```
+
+### Überprüfung der Passwortstärke
+
+```java
+// Beispiele für sichere Passwörter
+String strongPassword = "MyP@ssw0rd";
+boolean isStrong = ValidatorUtil.isStrongPassword(strongPassword);
+System.out.println("密码强度: " + isStrong); // true
+
+// Beispiele für schwache Passwörter
+String weakPassword = "123456";
+boolean isWeak = ValidatorUtil.isStrongPassword(weakPassword);
+System.out.println("弱密码: " + isWeak); // false
+```
+
+### Überprüfung von URLs und IP-Adressen
+
+```java
+// URL-Validierung
+String url = "https://www.example.com";
+boolean isValidUrl = ValidatorUtil.isValidUrl(url);
+System.out.println("URL 是否有效: " + isValidUrl); // true
+
+// IP-Adressüberprüfung
+String ip = "192.168.1.1";
+boolean isValidIp = ValidatorUtil.isValidIpAddress(ip);
+System.out.println("IP 地址是否有效: " + isValidIp); // true
+```
+
+### Überprüfung weiterer Formate
+
+```java
+// Reine Zahlenüberprüfung
+String numeric = "12345";
+boolean isNumeric = ValidatorUtil.isNumeric(numeric);
+System.out.println("是否为纯数字: " + isNumeric); // true
+
+// Überprüfung der Postleitzahl
+String postcode = "100000";
+boolean isValidPostcode = ValidatorUtil.isValidPostcode(postcode);
+System.out.println("邮政编码是否有效: " + isValidPostcode); // true
+
+// Überprüfung von Kfz-Kennzeichen
+String plateNumber = "京A12345";
+boolean isValidPlate = ValidatorUtil.isValidPlateNumber(plateNumber);
+System.out.println("车牌号是否有效: " + isValidPlate); // true
+```
+
+## 🔧 Praktische Anwendungsszenarien
+
+### Überprüfung bei der Benutzerregistrierung
+
+```java
+public class UserRegistrationValidator {
+
+    public ValidationResult validateUserInfo(String idCard, String mobile, String email) {
+        ValidationResult result = new ValidationResult();
+
+        // Überprüfung des Personalausweises
+        if (!ValidatorUtil.isValidIdCard(idCard)) {
+            result.addError("身份证号码格式不正确");
+        }
+
+        // Überprüfung der Handynummer
+        if (!ValidatorUtil.isValidMobile(mobile)) {
+            result.addError("手机号格式不正确");
+        }
+
+        // E-Mail-Adresse überprüfen
+        if (!ValidatorUtil.isValidEmail(email)) {
+            result.addError("邮箱格式不正确");
+        }
+
+        return result;
+    }
+}
+```
+
+### Überprüfung beim Datenimport
+
+```java
+public class DataImportValidator {
+
+    public boolean validateBankCardData(String bankCardNo, String cardHolder) {
+        // Überprüfung von Bankkartennummern
+        if (!ValidatorUtil.isValidBankCard(bankCardNo)) {
+            return false;
+        }
+
+        // Bankkartentyp ermitteln
+        String cardType = ValidatorUtil.getBankCardType(bankCardNo);
+        System.out.println("持卡人: " + cardHolder + ", 卡类型: " + cardType);
+
+        return true;
+    }
+}
+```
+
+### Anonymisierung sensibler Daten
+
+```java
+public class DataMaskingService {
+
+    public String maskSensitiveData(String data, String type) {
+        switch (type) {
+            case "mobile":
+                return ValidatorUtil.maskMobile(data);
+            case "bankCard":
+                return ValidatorUtil.maskBankCard(data);
+            case "idCard":
+                // Anonymisierung von Personalausweisnummern: Anzeige der ersten 6 und der letzten 4 Ziffern
+                if (ValidatorUtil.isValidIdCard(data)) {
+                    return data.substring(0, 6) + "********" + data.substring(data.length() - 4);
+                }
+                return data;
+            default:
+                return data;
+        }
+    }
+}
+```
+
+## ⚠️ Hinweise
+
+1. **Leistungsaspekte**: Die Überprüfung mittels regulärer Ausdrücke ist mit einem gewissen Leistungsaufwand verbunden; in Szenarien mit hoher Parallelität ist auf Caching-Strategien zu achten
+2. **Datenaktualisierung**: Informationen wie Mobilfunknummernbereiche und Bankkartenpräfixe werden regelmäßig aktualisiert und müssen zeitnah gepflegt werden
+3. **Internationalisierung**: Die aktuellen Hilfsprogramme sind hauptsächlich auf das chinesische Festland ausgerichtet; für die Unterstützung anderer Regionen ist eine Erweiterung erforderlich
+4. **Sicherheit**: Eine erfolgreiche Validierung bedeutet nicht, dass die Daten echt und gültig sind; für wichtige Geschäftsabläufe sind zusätzliche Validierungsmaßnahmen erforderlich
+
+## 📚 Zusammenfassung
+
+`ValidatorUtils` Die Tool-Klassen bieten umfassende Funktionen zur Datenvalidierung und decken die gängigen Validierungsanforderungen im täglichen Entwicklungsalltag ab. Durch den sinnvollen Einsatz dieser Validierungsmethoden lassen sich folgende Ziele erreichen:
+
+- die Datenqualität verbessern
+- Systemfehler reduzieren
+- die Benutzererfahrung verbessern
+- die Wartungskosten senken
+
+Es wird empfohlen, in konkreten Projekten je nach den spezifischen Anforderungen geeignete Validierungsmethoden auszuwählen und diese in Verbindung mit der Geschäftslogik weiter zu kapseln.
+
+---
+
+<Callout emoji="💡">
+
+Hinweis: Die Code-Beispiele in diesem Artikel können direkt in Projekten verwendet werden; es wird empfohlen, sie entsprechend den tatsächlichen Anforderungen anzupassen und zu optimieren.
+
+</Callout>
+
+## 📄 Vollständiger Code-Leitfaden
+
+Im Folgenden finden Sie den vollständigen Quellcode der Tool-Klasse `ValidatorUtils` zur Referenz und Verwendung:
+
+```java
+package com.qnvip.referral.common.util;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.apache.commons.lang3.StringUtils;
+
+/**
+ * 通用校验工具类 支持中国身份证号码验证和手机号验证
+ *
+ * @author 黄子豪
+ * @Email huangzihao@qnvip.com
+ * @Date 2025/6/26 16:44
+ */
+public class ValidatorUtil {
+
+    // Konstante für die Länge der Personalausweisnummer
+    private static final int ID_CARD_LENGTH_15 = 15;
+    private static final int ID_CARD_LENGTH_18 = 18;
+
+    // Gewichtung der 18-stelligen Identitätskarten-Prüfziffer
+    private static final int[] WEIGHT_FACTORS = {7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2};
+
+    // Zuordnungstabelle für 18-stellige Identitätsausweis-Prüfziffern
+    private static final char[] CHECK_CODES = {'1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'};
+
+    // Zuordnungstabelle für Provinzcodes
+    private static final Map<String, String> PROVINCE_CODES = new HashMap<>();
+
+    // Reguläre Ausdrücke für Handynummern auf dem chinesischen Festland
+    private static final Pattern MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
+
+    // Mobilfunknummernbereiche der Netzbetreiber auf dem chinesischen Festland
+    private static final String[] MOBILE_OPERATORS = {
+        // China Mobile
+        "134", "135", "136", "137", "138", "139", "147", "148", "150", "151", "152", "157", "158", "159", "172", "178",
+        "182", "183", "184", "187", "188", "195", "198",
+        // China Unicom
+        "130", "131", "132", "145", "146", "155", "156", "166", "167", "171", "175", "176", "185", "186",
+        // China Telecom
+        "133", "149", "153", "173", "174", "177", "180", "181", "189", "191", "193", "199",
+        // Virtuelle Mobilfunkanbieter
+        "170", "171", "172", "173", "174", "175", "176", "177", "178", "179"};
+
+    // Konstanten im Zusammenhang mit Bankkarten
+    private static final Pattern BANK_CARD_PATTERN = Pattern.compile("^[0-9]{13,19}$");
+
+    // Zuordnung der Präfixe zu Bankkartentypen
+    private static final Map<String, String> BANK_CARD_PREFIXES = new HashMap<>();
+
+    static {
+        // Initialisierung der Provinzkodes
+        PROVINCE_CODES.put("11", "北京");
+        PROVINCE_CODES.put("12", "天津");
+        PROVINCE_CODES.put("13", "河北");
+        PROVINCE_CODES.put("14", "山西");
+        PROVINCE_CODES.put("15", "内蒙古");
+        PROVINCE_CODES.put("21", "辽宁");
+        PROVINCE_CODES.put("22", "吉林");
+        PROVINCE_CODES.put("23", "黑龙江");
+        PROVINCE_CODES.put("31", "上海");
+        PROVINCE_CODES.put("32", "江苏");
+        PROVINCE_CODES.put("33", "浙江");
+        PROVINCE_CODES.put("34", "安徽");
+        PROVINCE_CODES.put("35", "福建");
+        PROVINCE_CODES.put("36", "江西");
+        PROVINCE_CODES.put("37", "山东");
+        PROVINCE_CODES.put("41", "河南");
+        PROVINCE_CODES.put("42", "湖北");
+        PROVINCE_CODES.put("43", "湖南");
+        PROVINCE_CODES.put("44", "广东");
+        PROVINCE_CODES.put("45", "广西");
+        PROVINCE_CODES.put("46", "海南");
+        PROVINCE_CODES.put("50", "重庆");
+        PROVINCE_CODES.put("51", "四川");
+        PROVINCE_CODES.put("52", "贵州");
+        PROVINCE_CODES.put("53", "云南");
+        PROVINCE_CODES.put("54", "西藏");
+        PROVINCE_CODES.put("61", "陕西");
+        PROVINCE_CODES.put("62", "甘肃");
+        PROVINCE_CODES.put("63", "青海");
+        PROVINCE_CODES.put("64", "宁夏");
+        PROVINCE_CODES.put("65", "新疆");
+        PROVINCE_CODES.put("71", "台湾");
+        PROVINCE_CODES.put("81", "香港");
+        PROVINCE_CODES.put("82", "澳门");
+        PROVINCE_CODES.put("91", "国外");
+
+        // Initialisierung der Präfixe für Bankkartentypen
+        // Debitkarte
+        BANK_CARD_PREFIXES.put("62", "银联借记卡");
+        BANK_CARD_PREFIXES.put("60", "银联借记卡");
+
+        // Kreditkarte
+        BANK_CARD_PREFIXES.put("4", "Visa信用卡");
+        BANK_CARD_PREFIXES.put("5", "MasterCard信用卡");
+        BANK_CARD_PREFIXES.put("34", "American Express信用卡");
+        BANK_CARD_PREFIXES.put("37", "American Express信用卡");
+        BANK_CARD_PREFIXES.put("6", "Discover信用卡");
+
+        // Präfixe der Debitkarten der wichtigsten chinesischen Banken (Industrial and Commercial Bank of China)
+        BANK_CARD_PREFIXES.put("622202", "工商银行借记卡");
+        BANK_CARD_PREFIXES.put("622203", "工商银行借记卡");
+        BANK_CARD_PREFIXES.put("622208", "工商银行借记卡");
+        // ... Weitere Bankkart-Präfixe (vollständige Liste im Quellcode)
+
+        // Agrarbank
+        BANK_CARD_PREFIXES.put("621660", "农业银行借记卡");
+        BANK_CARD_PREFIXES.put("621661", "农业银行借记卡");
+        // ... Weitere Präfixe der Agricultural Bank of China
+
+        // Bank of China
+        BANK_CARD_PREFIXES.put("621785", "中国银行借记卡");
+        BANK_CARD_PREFIXES.put("621786", "中国银行借记卡");
+        // ... Weitere Präfixe chinesischer Banken
+
+        // Bank of Communications
+        BANK_CARD_PREFIXES.put("621559", "交通银行借记卡");
+        BANK_CARD_PREFIXES.put("621560", "交通银行借记卡");
+        // ... Weitere Präfixe der Bank of Communications
+
+        // China Construction Bank
+        BANK_CARD_PREFIXES.put("621700", "建设银行借记卡");
+        BANK_CARD_PREFIXES.put("622280", "建设银行借记卡");
+        BANK_CARD_PREFIXES.put("622700", "建设银行借记卡");
+        // ... Weitere Präfixe der China Construction Bank
+    }
+
+    /**
+     * 检查所提供的身份编号是否有效。 支持15位和18位中国身份证号码验证
+     *
+     * @param identityNo 要验证的身份号码
+     * @return 如果身份号码有效则为 true，否则为 false
+     */
+    public static boolean isValidIdCard(String identityNo) {
+        if (StringUtils.isEmpty(identityNo)) {
+            return false;
+        }
+
+        // Leerzeichen entfernen
+        identityNo = identityNo.trim();
+
+        // Länge prüfen
+        int length = identityNo.length();
+        if (length != ID_CARD_LENGTH_15 && length != ID_CARD_LENGTH_18) {
+            return false;
+        }
+
+        // Formatprüfung (darf nur Ziffern und X enthalten)
+        if (!identityNo.matches("^[0-9]{15}$|^[0-9]{17}[0-9Xx]$")) {
+            return false;
+        }
+
+        // Prüfung des Provinzcodes
+        String provinceCode = identityNo.substring(0, 2);
+        if (!PROVINCE_CODES.containsKey(provinceCode)) {
+            return false;
+        }
+
+        // Unterschiedliche Validierung je nach Länge
+        if (length == ID_CARD_LENGTH_15) {
+            return validate15DigitIdCard(identityNo);
+        } else {
+            return validate18DigitIdCard(identityNo);
+        }
+    }
+
+    /**
+     * 验证15位身份证号码
+     *
+     * @param identityNo 15位身份证号码
+     * @return 是否有效
+     */
+    private static boolean validate15DigitIdCard(String identityNo) {
+        // Überprüfung des Geburtsdatums
+        String birthDate = "19" + identityNo.substring(6, 12);
+        return isValidBirthDate(birthDate);
+    }
+
+    /**
+     * 验证18位身份证号码
+     *
+     * @param identityNo 18位身份证号码
+     * @return 是否有效
+     */
+    private static boolean validate18DigitIdCard(String identityNo) {
+        // Überprüfung des Geburtsdatums
+        String birthDate = identityNo.substring(6, 14);
+        if (!isValidBirthDate(birthDate)) {
+            return false;
+        }
+
+        // Prüfung der Prüfsumme
+        return validateCheckCode(identityNo);
+    }
+
+    /**
+     * 验证出生日期是否有效
+     *
+     * @param birthDate 出生日期字符串 (格式：yyyyMMdd)
+     * @return 是否有效
+     */
+    private static boolean isValidBirthDate(String birthDate) {
+        if (birthDate.length() != 8) {
+            return false;
+        }
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
+            sdf.setLenient(false);
+            Date date = sdf.parse(birthDate);
+
+            // Prüfen, ob das Datum innerhalb eines sinnvollen Zeitraums liegt (1900 bis heute)
+            Date minDate = sdf.parse("19000101");
+            Date maxDate = new Date();
+
+            return !date.before(minDate) && !date.after(maxDate);
+        } catch (ParseException e) {
+            return false;
+        }
+    }
+
+    /**
+     * 验证18位身份证的校验码
+     *
+     * @param identityNo 18位身份证号码
+     * @return 校验码是否正确
+     */
+    private static boolean validateCheckCode(String identityNo) {
+        // Die ersten 17 Ziffern abrufen
+        String first17 = identityNo.substring(0, 17);
+
+        // Berechnung der Prüfziffer
+        int sum = 0;
+        for (int i = 0; i < 17; i++) {
+            sum += (first17.charAt(i) - '0') * WEIGHT_FACTORS[i];
+        }
+
+        // Berechnung der Prüfziffer
+        char expectedCheckCode = CHECK_CODES[sum % 11];
+
+        // Den tatsächlichen Validierungscode abrufen
+        char actualCheckCode = Character.toUpperCase(identityNo.charAt(17));
+
+        return expectedCheckCode == actualCheckCode;
+    }
+
+    /**
+     * 将15位身份证号码转换为18位
+     *
+     * @param idCard15 15位身份证号码
+     * @return 18位身份证号码，如果转换失败返回null
+     */
+    public static String convert15To18(String idCard15) {
+        if (!isValidIdCard(idCard15) || idCard15.length() != ID_CARD_LENGTH_15) {
+            return null;
+        }
+
+        StringBuilder idCard18 = new StringBuilder();
+        idCard18.append(idCard15.substring(0, 6));
+        idCard18.append("19");
+        idCard18.append(idCard15.substring(6));
+
+        // Berechnung der Prüfziffer
+        String first17 = idCard18.toString();
+        int sum = 0;
+        for (int i = 0; i < 17; i++) {
+            sum += (first17.charAt(i) - '0') * WEIGHT_FACTORS[i];
+        }
+
+        char checkCode = CHECK_CODES[sum % 11];
+        idCard18.append(checkCode);
+
+        return idCard18.toString();
+    }
+
+    /**
+     * 获取身份证号码中的出生日期
+     *
+     * @param identityNo 身份证号码
+     * @return 出生日期字符串 (格式：yyyy-MM-dd)，如果解析失败返回null
+     */
+    public static String getIdCardBirthDate(String identityNo) {
+        if (!isValidIdCard(identityNo)) {
+            return null;
+        }
+
+        String birthDate;
+        if (identityNo.length() == ID_CARD_LENGTH_15) {
+            birthDate = "19" + identityNo.substring(6, 12);
+        } else {
+            birthDate = identityNo.substring(6, 14);
+        }
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
+            Date date = sdf.parse(birthDate);
+            SimpleDateFormat outputSdf = new SimpleDateFormat("yyyy-MM-dd");
+            return outputSdf.format(date);
+        } catch (ParseException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 获取身份证号码中的性别
+     *
+     * @param identityNo 身份证号码
+     * @return 性别字符串 ("男" 或 "女")，如果解析失败返回null
+     */
+    public static String getIdCardGender(String identityNo) {
+        if (!isValidIdCard(identityNo)) {
+            return null;
+        }
+
+        int genderDigit;
+        if (identityNo.length() == ID_CARD_LENGTH_15) {
+            genderDigit = identityNo.charAt(14) - '0';
+        } else {
+            genderDigit = identityNo.charAt(16) - '0';
+        }
+
+        return genderDigit % 2 == 1 ? "男" : "女";
+    }
+
+    /**
+     * 获取身份证号码中的省份信息
+     *
+     * @param identityNo 身份证号码
+     * @return 省份名称，如果解析失败返回null
+     */
+    public static String getIdCardProvince(String identityNo) {
+        if (!isValidIdCard(identityNo)) {
+            return null;
+        }
+
+        String provinceCode = identityNo.substring(0, 2);
+        return PROVINCE_CODES.get(provinceCode);
+    }
+
+    /**
+     * 验证中国大陆手机号是否有效
+     *
+     * @param mobile 手机号
+     * @return 如果手机号有效则为 true，否则为 false
+     */
+    public static boolean isValidMobile(String mobile) {
+        if (StringUtils.isEmpty(mobile)) {
+            return false;
+        }
+
+        mobile = mobile.trim();
+
+        if (!MOBILE_PATTERN.matcher(mobile).matches()) {
+            return false;
+        }
+
+        String prefix = mobile.substring(0, 3);
+        for (String operator : MOBILE_OPERATORS) {
+            if (operator.equals(prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 获取手机号运营商信息
+     *
+     * @param mobile 手机号
+     * @return 运营商名称，如果无法识别返回null
+     */
+    public static String getMobileOperator(String mobile) {
+        if (!isValidMobile(mobile)) {
+            return null;
+        }
+
+        String prefix = mobile.substring(0, 3);
+
+        if (prefix.matches("134|135|136|137|138|139|147|148|150|151|152|157|158|159|172|178|182|183|184|187|188|195|198")) {
+            return "中国移动";
+        }
+
+        if (prefix.matches("130|131|132|145|146|155|156|166|167|171|175|176|185|186")) {
+            return "中国联通";
+        }
+
+        if (prefix.matches("133|149|153|173|174|177|180|181|189|191|193|199")) {
+            return "中国电信";
+        }
+
+        if (prefix.matches("170|171|172|173|174|175|176|177|178|179")) {
+            return "虚拟运营商";
+        }
+
+        return null;
+    }
+
+    /**
+     * 格式化手机号（添加空格分隔）
+     *
+     * @param mobile 手机号
+     * @return 格式化后的手机号，如果输入无效返回null
+     */
+    public static String formatMobile(String mobile) {
+        if (!isValidMobile(mobile)) {
+            return null;
+        }
+
+        return mobile.substring(0, 3) + " " + mobile.substring(3, 7) + " " + mobile.substring(7);
+    }
+
+    /**
+     * 隐藏手机号中间4位数字
+     *
+     * @param mobile 手机号
+     * @return 隐藏后的手机号，如果输入无效返回null
+     */
+    public static String maskMobile(String mobile) {
+        if (!isValidMobile(mobile)) {
+            return null;
+        }
+
+        return mobile.substring(0, 3) + "****" + mobile.substring(7);
+    }
+
+    /**
+     * 验证银行卡号是否有效 使用Luhn算法（模10算法）验证银行卡号
+     *
+     * @param bankCardNo 银行卡号
+     * @return 如果银行卡号有效则为 true，否则为 false
+     */
+    public static boolean isValidBankCard(String bankCardNo) {
+        if (StringUtils.isEmpty(bankCardNo)) {
+            return false;
+        }
+
+        bankCardNo = bankCardNo.replaceAll("[\\s-]", "");
+
+        if (!BANK_CARD_PATTERN.matcher(bankCardNo).matches()) {
+            return false;
+        }
+
+        return validateLuhnAlgorithm(bankCardNo);
+    }
+
+    /**
+     * 使用Luhn算法验证银行卡号
+     */
+    private static boolean validateLuhnAlgorithm(String cardNumber) {
+        int sum = 0;
+        boolean alternate = false;
+
+        for (int i = cardNumber.length() - 1; i >= 0; i--) {
+            int n = Integer.parseInt(cardNumber.substring(i, i + 1));
+
+            if (alternate) {
+                n *= 2;
+                if (n > 9) {
+                    n = (n % 10) + 1;
+                }
+            }
+
+            sum += n;
+            alternate = !alternate;
+        }
+
+        return (sum % 10 == 0);
+    }
+
+    /**
+     * 获取银行卡类型
+     *
+     * @param bankCardNo 银行卡号
+     * @return 银行卡类型，如果无法识别返回null
+     */
+    public static String getBankCardType(String bankCardNo) {
+        if (!isValidBankCard(bankCardNo)) {
+            return null;
+        }
+
+        bankCardNo = bankCardNo.replaceAll("[\\s-]", "");
+
+        for (int i = 6; i >= 1; i--) {
+            if (bankCardNo.length() >= i) {
+                String prefix = bankCardNo.substring(0, i);
+                String cardType = BANK_CARD_PREFIXES.get(prefix);
+                if (cardType != null) {
+                    return cardType;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 格式化银行卡号（添加空格分隔）
+     *
+     * @param bankCardNo 银行卡号
+     * @return 格式化后的银行卡号，如果输入无效返回null
+     */
+    public static String formatBankCard(String bankCardNo) {
+        if (!isValidBankCard(bankCardNo)) {
+            return null;
+        }
+
+        bankCardNo = bankCardNo.replaceAll("[\\s-]", "");
+        int length = bankCardNo.length();
+
+        if (length == 16) {
+            return bankCardNo.substring(0, 4) + " " + bankCardNo.substring(4, 8) + " " +
+                   bankCardNo.substring(8, 12) + " " + bankCardNo.substring(12);
+        } else if (length == 19) {
+            return bankCardNo.substring(0, 4) + " " + bankCardNo.substring(4, 8) + " " +
+                   bankCardNo.substring(8, 12) + " " + bankCardNo.substring(12, 16) + " " +
+                   bankCardNo.substring(16);
+        }
+
+        return bankCardNo;
+    }
+
+    /**
+     * 隐藏银行卡号中间部分数字
+     *
+     * @param bankCardNo 银行卡号
+     * @return 隐藏后的银行卡号，如果输入无效返回null
+     */
+    public static String maskBankCard(String bankCardNo) {
+        if (!isValidBankCard(bankCardNo)) {
+            return null;
+        }
+
+        bankCardNo = bankCardNo.replaceAll("[\\s-]", "");
+        int length = bankCardNo.length();
+
+        if (length <= 8) {
+            return bankCardNo.substring(0, 2) + "****" + bankCardNo.substring(length - 2);
+        } else {
+            return bankCardNo.substring(0, 4) + " **** **** " + bankCardNo.substring(length - 4);
+        }
+    }
+
+    /**
+     * 验证是否为信用卡
+     *
+     * @param bankCardNo 银行卡号
+     * @return 如果是信用卡则为 true，否则为 false
+     */
+    public static boolean isCreditCard(String bankCardNo) {
+        String cardType = getBankCardType(bankCardNo);
+        if (cardType == null) {
+            return false;
+        }
+        return cardType.contains("信用卡");
+    }
+
+    /**
+     * 验证是否为借记卡
+     *
+     * @param bankCardNo 银行卡号
+     * @return 如果是借记卡则为 true，否则为 false
+     */
+    public static boolean isDebitCard(String bankCardNo) {
+        String cardType = getBankCardType(bankCardNo);
+        if (cardType == null) {
+            return false;
+        }
+        return cardType.contains("借记卡");
+    }
+
+    /**
+     * 验证邮箱格式是否有效
+     *
+     * @param email 邮箱地址
+     * @return 如果邮箱格式有效则为 true，否则为 false
+     */
+    public static boolean isValidEmail(String email) {
+        if (StringUtils.isEmpty(email)) {
+            return false;
+        }
+
+        String emailPattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$";
+        return Pattern.matches(emailPattern, email.trim());
+    }
+
+    /**
+     * 验证密码强度 要求：至少8位，包含大小写字母、数字和特殊字符
+     *
+     * @param password 密码
+     * @return 如果密码强度符合要求则为 true，否则为 false
+     */
+    public static boolean isStrongPassword(String password) {
+        if (StringUtils.isEmpty(password) || password.length() < 8) {
+            return false;
+        }
+
+        boolean hasUpperCase = password.matches(".*[A-Z].*");
+        boolean hasLowerCase = password.matches(".*[a-z].*");
+        boolean hasDigit = password.matches(".*\\d.*");
+        boolean hasSpecialChar = password.matches(".*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?].*");
+
+        return hasUpperCase && hasLowerCase && hasDigit && hasSpecialChar;
+    }
+
+    /**
+     * 验证URL格式是否有效
+     *
+     * @param url URL地址
+     * @return 如果URL格式有效则为 true，否则为 false
+     */
+    public static boolean isValidUrl(String url) {
+        if (StringUtils.isEmpty(url)) {
+            return false;
+        }
+
+        try {
+            new java.net.URL(url.trim());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * 验证IP地址格式是否有效
+     *
+     * @param ip IP地址
+     * @return 如果IP地址格式有效则为 true，否则为 false
+     */
+    public static boolean isValidIpAddress(String ip) {
+        if (StringUtils.isEmpty(ip)) {
+            return false;
+        }
+
+        String ipPattern = "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$";
+        return Pattern.matches(ipPattern, ip.trim());
+    }
+
+    /**
+     * 验证是否为纯数字字符串
+     *
+     * @param str 待验证的字符串
+     * @return 如果为纯数字则为 true，否则为 false
+     */
+    public static boolean isNumeric(String str) {
+        if (StringUtils.isEmpty(str)) {
+            return false;
+        }
+
+        return str.trim().matches("^\\d+$");
+    }
+
+    /**
+     * 验证是否为有效的中国邮政编码
+     *
+     * @param postcode 邮政编码
+     * @return 如果邮政编码有效则为 true，否则为 false
+     */
+    public static boolean isValidPostcode(String postcode) {
+        if (StringUtils.isEmpty(postcode)) {
+            return false;
+        }
+
+        return postcode.trim().matches("^[1-9]\\d{5}$");
+    }
+
+    /**
+     * 验证是否为有效的中国车牌号
+     *
+     * @param plateNumber 车牌号
+     * @return 如果车牌号有效则为 true，否则为 false
+     */
+    public static boolean isValidPlateNumber(String plateNumber) {
+        if (StringUtils.isEmpty(plateNumber)) {
+            return false;
+        }
+
+        // Normale Kfz-Kennzeichen
+        String normalPattern = "^[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Z][A-Z0-9]{5}$";
+
+        // Kennzeichen für Fahrzeuge mit alternativen Antrieben
+        String newEnergyPattern = "^[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼使领][A-Z][A-Z0-9]{6}$";
+
+        return plateNumber.trim().matches(normalPattern) || plateNumber.trim().matches(newEnergyPattern);
+    }
+}
+```
+
+<Callout emoji="📝">
+
+**Code-Erläuterung**: -
+  Der vollständige Quellcode enthält alle Zuordnungen der Bankkarten-Präfixe (aus Platzgründen wurden einige Bankkarten-Präfixe im obigen Code durch Kommentare weggelassen)
+  - Stellen Sie bei der tatsächlichen Verwendung sicher, dass alle erforderlichen Abhängigkeiten (Apache Commons Lang3) hinzugefügt wurden -
+  Es wird empfohlen, bestimmte Validierungsregeln entsprechend den tatsächlichen geschäftlichen Anforderungen anzupassen
+
+</Callout>
+
+---
+
+## 🔗 Weiterführende Ressourcen
+
+- [Ausführliche Erläuterung des Algorithmus zur Überprüfung von Personalausweisnummern](https://zh.wikipedia.org/wiki/中华人民共和国居民身份证)
+- [Abfrage von Handynummernbereichen](https://www.ip138.com/mobile.asp)
+- [Algorithmus zur Überprüfung von Bankkartennummern](https://zh.wikipedia.org/wiki/Luhn算法)

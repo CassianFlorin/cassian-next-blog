@@ -1,0 +1,379 @@
+---
+title: 'OpenClaw vs. Hermes Agent: Die Designphilosophien zweier KI-Agenten'
+date: '2026-05-09 02:23:00'
+lastmod: '2026-08-04'
+tags:
+  - AI
+  - Agent
+  - OpenClaw
+  - Hermes
+  - 工具对比
+  - Guide
+draft: false
+summary: >-
+  Ein eingehender Vergleich der beiden Open-Source-AI-Agent-Frameworks OpenClaw
+  und Hermes Agent, bei dem die Unterschiede im Design sowie die
+  Anwendungsszenarien in Bezug auf Kanalabdeckung, Gedächtnissysteme und das
+  Plugin-Ökosystem untersucht werden.
+tldr: >-
+  Beide sind Anwendungen von Harness Engineering, verfolgen jedoch
+  entgegengesetzte Ansätze: OpenClaw setzt auf Breite und zeichnet sich durch
+  die Abdeckung mehrerer Plattformen und Kanäle aus; Hermes Agent setzt auf
+  Tiefe und besticht durch sein Speichersystem und die Interaktion über die
+  Befehlszeile. Wenn Sie eine einheitliche Reaktion auf mehreren Plattformen
+  wünschen, wählen Sie Ersteres; wenn Sie einen leistungsstarken
+  Befehlszeilen-Assistenten benötigen, wählen Sie Letzteres.
+sourceHash: 827ed9e90052675b4fc9c9103aec6e6a60f585a094f76d995f8744bfa9802036
+translatedAt: '2026-12-15T06:41:43.855Z'
+---
+<div className="not-prose">
+  <div className="mb-8 rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 p-8 text-white shadow-lg">
+    <h1 className="mb-4 text-4xl font-bold">🤖 OpenClaw vs Hermes Agent</h1>
+    <div className="text-xl opacity-90">Die Designphilosophien zweier KI-Agenten: Alles miteinander verbinden vs. intensive Interaktion</div>
+  </div>
+
+</div>
+
+## 📖 Kernausrichtung
+
+<div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+  <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 dark:border-blue-800 dark:bg-blue-900/20">
+    <div className="mb-4 flex items-center">
+      <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-500 text-white">
+        <span className="text-2xl">🌐</span>
+      </div>
+
+      <h3 className="text-xl font-bold text-blue-900 dark:text-blue-200">OpenClaw</h3>
+    </div>
+
+    <div className="mb-3 text-sm font-semibold text-blue-700 dark:text-blue-300">Multikanal-KI-Assistent für den persönlichen Gebrauch</div>
+
+    <div className="text-sm text-blue-600 dark:text-blue-400">Der Schwerpunkt liegt auf &lt;strong&gt; der Abdeckung verschiedener Kanäle und dem Plugin-Ökosystem &lt;/strong&gt;. Das Designziel lautet „Alles miteinander verbinden“ – egal, ob Sie WhatsApp, Telegram, Discord oder WeChat nutzen, OpenClaw lässt sich nahtlos integrieren.</div>
+  </div>
+
+  <div className="rounded-lg border border-purple-200 bg-purple-50 p-6 dark:border-purple-800 dark:bg-purple-900/20">
+    <div className="mb-4 flex items-center">
+      <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-lg bg-purple-500 text-white">
+        <span className="text-2xl">💻</span>
+      </div>
+
+      <h3 className="text-xl font-bold text-purple-900 dark:text-purple-200">Hermes Agent</h3>
+    </div>
+
+    <div className="mb-3 text-sm font-semibold text-purple-700 dark:text-purple-300">CLI AI Agent</div>
+
+    <div className="text-sm text-purple-600 dark:text-purple-400">Der Schwerpunkt liegt auf der &lt;strong&gt; Terminal-Interaktion und dem Gedächtnissystem &lt;/strong&gt;. Entwickelt für Entwickler und technisch versierte Nutzer, bietet es eine native Befehlszeilenumgebung und leistungsstarke kontextbezogene Gedächtnisfunktionen.</div>
+  </div>
+
+</div>
+
+<div className="my-6 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50 p-6 dark:border-indigo-800 dark:from-indigo-900/20 dark:to-purple-900/20">
+  <div className="text-center text-indigo-700 dark:text-indigo-300">
+    Beide sind &lt;strong&gt;Harness Engineering&lt;/strong&gt;{' '}
+    -Best-Practices, unterscheiden sich jedoch deutlich in ihren Designschwerpunkten und Spezialgebieten.
+  </div>
+</div>
+
+---
+
+## 🌍 Kanalabdeckung: Die Vorteile von OpenClaw
+
+OpenClaw unterstützt **über 20 Kommunikationskanäle** – dies ist sein herausragendstes Merkmal.
+
+<div className="my-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+    <div className="mb-2 font-semibold text-blue-900 dark:text-blue-300">🔵 Einzigartig bei OpenClaw</div>
+
+    &lt;ul className="space-y-1 text-sm text-blue-700 dark:text-blue-400"&gt;
+      &lt;li&gt;• WhatsApp&lt;/li&gt;
+      &lt;li&gt;• WeChat&lt;/li&gt;
+      &lt;li&gt;• QQ&lt;/li&gt;
+      &lt;li&gt;• LINE&lt;/li&gt;
+      &lt;li&gt;• IRC&lt;/li&gt;
+      &lt;li&gt;• Google Chat&lt;/li&gt;
+      &lt;li&gt;• Microsoft Teams&lt;/li&gt;
+      &lt;li&gt;• Mattermost&lt;/li&gt;
+      &lt;li&gt;• Nostr&lt;/li&gt;
+      &lt;li&gt;• WebChat (Web-UI)&lt;/li&gt;
+    &lt;/ul&gt;
+
+  </div>
+
+{' '}
+
+<div className="rounded-lg border border-purple-200 bg-purple-50 p-4 dark:border-purple-800 dark:bg-purple-900/20">
+  <div className="mb-2 font-semibold text-purple-900 dark:text-purple-300">🟣 Einzigartig bei Hermes Agent</div>
+
+  &lt;ul className="space-y-1 text-sm text-purple-700 dark:text-purple-400"&gt;
+    &lt;li&gt;• Home Assistant&lt;/li&gt;
+    &lt;li&gt;• Yuanbao 元宝&lt;/li&gt;
+  &lt;/ul&gt;
+
+</div>
+
+  <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
+    <div className="mb-2 font-semibold text-green-900 dark:text-green-300">🟢 Gemeinsame Unterstützung</div>
+
+    &lt;ul className="space-y-1 text-sm text-green-700 dark:text-green-400"&gt;
+      &lt;li&gt;• Telegram&lt;/li&gt;
+      &lt;li&gt;• Discord&lt;/li&gt;
+      &lt;li&gt;• Slack&lt;/li&gt;
+      &lt;li&gt;• Signal&lt;/li&gt;
+      &lt;li&gt;• iMessage&lt;/li&gt;
+      &lt;li&gt;• Matrix&lt;/li&gt;
+      &lt;li&gt;• Feishu 飞书&lt;/li&gt;
+      &lt;li&gt;• CLI&lt;/li&gt;
+    &lt;/ul&gt;
+
+  </div>
+</div>
+
+<div className="my-6 rounded-lg border-l-4 border-blue-500 bg-blue-50 p-4 dark:bg-blue-900/20">
+  <div className="text-sm text-blue-700 dark:text-blue-300">
+    💡 &lt;strong&gt;Fazit&lt;/strong&gt;: Wenn Sie einen KI-Assistenten benötigen, der plattformübergreifend einheitlich reagiert,
+    ist OpenClaw die bessere Wahl.
+  </div>
+</div>
+
+---
+
+## 🧠 Gedächtnissystem: Die Tiefe des Hermes-Agenten
+
+Hermes Agent legt größeren Wert auf das Speichersystem und bietet dadurch eine präzisere Speicherverwaltung.
+
+<div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+  <div className="rounded-lg border border-purple-200 bg-white p-6 shadow-md dark:border-purple-700 dark:bg-gray-800">
+    <div className="mb-4 flex items-center">
+      <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900">
+        <span className="text-2xl">🧠</span>
+      </div>
+
+      <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Die Vorteile des Hermes-Agenten im Bereich des Gedächtnisses</h4>
+    </div>
+
+    <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+      <li className="flex items-start">
+        <span className="mr-2">🔍</span>
+
+        <div>&lt;strong&gt;PGVector-Persistenzspeicher&lt;/strong&gt;: Vektorsuche auf Basis von PostgreSQL + PGVector</div>
+      </li>
+      <li className="flex items-start">
+        <span className="mr-2">🔄</span>
+
+        <div>&lt;strong&gt;Session Search&lt;/strong&gt;: Semantische Suche über mehrere Sitzungen hinweg, die vergangene Dialoge und Entscheidungen abrufen kann</div>
+      </li>
+      <li className="flex items-start">
+        <span className="mr-2">📊</span>
+
+        <div>&lt;strong&gt;Hierarchische Speicherung im Speicher&lt;/strong&gt;: Trennung von „target=user“ (Benutzerprofil) und „target=memory“ (persönliche Notizen)</div>
+      </li>
+      <li className="flex items-start">
+        <span className="mr-2">🔧</span>
+
+        <div>&lt;strong&gt;Regelmäßige Wartung durch Curator &lt;/strong&gt;: Automatische Bereinigung, Zusammenführung und Optimierung des Arbeitsspeichers</div>
+      </li>
+    </ul>
+  </div>
+
+  <div className="rounded-lg border border-blue-200 bg-white p-6 shadow-md dark:border-blue-700 dark:bg-gray-800">
+    <div className="mb-4 flex items-center">
+      <div className="mr-4 flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
+        <span className="text-2xl">💾</span>
+      </div>
+
+      <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Das Speicherkonzept von OpenClaw</h4>
+    </div>
+
+    <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+      <li className="flex items-start">
+        <span className="mr-2">📝</span>
+
+        <div>&lt;strong&gt;Persistenz von Konversationen&lt;/strong&gt;: Transkript auf Festplatte</div>
+      </li>
+      <li className="flex items-start">
+        <span className="mr-2">🗄️</span>
+
+        <div>&lt;strong&gt;Langzeitgedächtnis&lt;/strong&gt;: Memory-Plugin</div>
+      </li>
+      <li className="flex items-start">
+        <span className="mr-2">🔍</span>
+
+        <div>&lt;strong&gt;Vektor-basierte Speichersuche&lt;/strong&gt;: memory-lancedb</div>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+<div className="my-6 rounded-lg border-l-4 border-purple-500 bg-purple-50 p-4 dark:bg-purple-900/20">
+  <div className="text-sm text-purple-700 dark:text-purple-300">
+    💡 &lt;strong&gt;Fazit&lt;/strong&gt;: Beide unterstützen Langzeitgedächtnis, doch das Gedächtnissystem des Hermes-Agenten
+    ist ausgefeilter und eignet sich besser für Szenarien, in denen „alles im Gedächtnis behalten“ werden muss.
+  </div>
+</div>
+
+---
+
+## 🔌 Plugin-Ökosystem: Beide haben ihre Vorzüge
+
+<div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+  <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 dark:border-blue-800 dark:bg-blue-900/20">
+    <h4 className="mb-4 text-lg font-semibold text-blue-900 dark:text-blue-200">Das Plug-in-System von OpenClaw</h4>
+    &lt;ul className="space-y-2 text-sm text-blue-700 dark:text-blue-400"&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Plugin-SDK&lt;/strong&gt;: Vollständiger öffentlicher Vertrag für das Plugin-SDK&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Manifest-first&lt;/strong&gt;: Keine Laufzeitumgebung beim Kaltstart&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Plugins von Drittanbietern&lt;/strong&gt;: Verteilung über npm&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Plugin-Hot-Loading&lt;/strong&gt;: Unterstützung für das Laden während der Laufzeit&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Über 60 integrierte Fähigkeiten&lt;/strong&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  </div>
+
+  <div className="rounded-lg border border-purple-200 bg-purple-50 p-6 dark:border-purple-800 dark:bg-purple-900/20">
+    <h4 className="mb-4 text-lg font-semibold text-purple-900 dark:text-purple-200">Das Fähigkeiten-System des Hermes-Agenten</h4>
+    &lt;ul className="space-y-2 text-sm text-purple-700 dark:text-purple-400"&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Skill-System&lt;/strong&gt;: Über 50 integrierte Skills&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Skill-Live-Bearbeitung&lt;/strong&gt;: Erstellen, Bearbeiten und Löschen zur Laufzeit&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;„skill_manage“-Tool&lt;/strong&gt;: Flexiblere Verwaltung von Skills&lt;/li&gt;
+      &lt;li&gt;✅ &lt;strong&gt;Plugins von Drittanbietern&lt;/strong&gt;: im Repository + auf dem Marktplatz&lt;/li&gt;
+    &lt;/ul&gt;
+  </div>
+</div>
+
+<div className="my-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
+  <div className="text-sm text-gray-700 dark:text-gray-300">
+    💡 OpenClaw legt mehr Wert auf die &lt;strong&gt;Standardisierung und den Vertrieb&lt;/strong&gt; von Plugins, während Hermes Agent
+    mehr Wert auf die &lt;strong&gt;Flexibilität und Bearbeitbarkeit&lt;/strong&gt; von Skills legt.
+  </div>
+</div>
+
+---
+
+## ⭐ Vergleich der einzigartigen Fähigkeiten
+
+<div className="my-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+  <div className="rounded-lg border-l-4 border-blue-500 bg-blue-50 p-4 dark:bg-blue-900/20">
+    <h4 className="mb-3 font-semibold text-blue-800 dark:text-blue-200">🌐 Einzigartig bei OpenClaw</h4>
+    &lt;ul className="space-y-2 text-sm text-blue-700 dark:text-blue-400"&gt;
+      &lt;li&gt;• Knoten für mehrere Geräte (iOS/Android/macOS)&lt;/li&gt;
+      &lt;li&gt;• Canvas-Dienst (interaktives HTML)&lt;/li&gt;
+      &lt;li&gt;• Automatische Erkennung von Anbietern (über 30 Anbieter)&lt;/li&gt;
+      &lt;li&gt;• Typisiertes WebSocket-Protokoll&lt;/li&gt;
+      &lt;li&gt;• Gerätebindung über Node (Kamera, Bildschirmaufzeichnung)&lt;/li&gt;
+      &lt;li&gt;• Technische Umsetzung des Prompt-Caches&lt;/li&gt;
+      &lt;li&gt;• Native Apps (mobil und Desktop)&lt;/li&gt;
+    &lt;/ul&gt;
+  </div>
+
+  <div className="rounded-lg border-l-4 border-purple-500 bg-purple-50 p-4 dark:bg-purple-900/20">
+    <h4 className="mb-3 font-semibold text-purple-800 dark:text-purple-200">💻 Einzigartig bei Hermes Agent</h4>
+    &lt;ul className="space-y-2 text-sm text-purple-700 dark:text-purple-400"&gt;
+      &lt;li&gt;• Native CLI-Erfahrung (TUI-Oberfläche)&lt;/li&gt;
+      &lt;li&gt;• ACP (Agent Client Protocol)&lt;/li&gt;
+      &lt;li&gt;• Bildanalyse (Screenshots + KI-Bildverarbeitung)&lt;/li&gt;
+      &lt;li&gt;• Codeausführung (Python-Ausführungsumgebung)&lt;/li&gt;
+      &lt;li&gt;• Interaktive Klärung (mehrstufige Klärung)&lt;/li&gt;
+      &lt;li&gt;• Aufgabenverwaltung + Kanban-Board&lt;/li&gt;
+      &lt;li&gt;• Zweistufiger Mechanismus zur Kontextkomprimierung&lt;/li&gt;
+    &lt;/ul&gt;
+  </div>
+</div>
+
+---
+
+## 🎯 Leitfaden zur Auswahl
+
+<div className="my-8 overflow-x-auto">
+  <table className="w-full border-collapse">
+    <thead>
+      <tr className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+        <th className="border border-gray-300 p-3 text-left">Szenario</th>
+        <th className="border border-gray-300 p-3 text-left">Empfehlung</th>
+        <th className="border border-gray-300 p-3 text-left">Grund</th>
+      </tr>
+    </thead>
+    <tbody className="text-sm">
+      <tr className="bg-white dark:bg-gray-800">
+        <td className="border border-gray-300 p-3">WhatsApp-/WeChat-KI-Assistenten gesucht</td>
+        <td className="border border-gray-300 p-3 font-semibold text-blue-600 dark:text-blue-400">OpenClaw</td>
+        <td className="border border-gray-300 p-3">Umfassendste Kanalabdeckung</td>
+      </tr>
+      <tr className="bg-gray-50 dark:bg-gray-900">
+        <td className="border border-gray-300 p-3">KI-Assistenten, die den Zugriff über mehrere Geräte erfordern</td>
+        <td className="border border-gray-300 p-3 font-semibold text-blue-600 dark:text-blue-400">OpenClaw</td>
+        <td className="border border-gray-300 p-3">Node-Mechanismus + native App</td>
+      </tr>
+      <tr className="bg-white dark:bg-gray-800">
+        <td className="border border-gray-300 p-3">CLI-Programmierassistent erforderlich</td>
+        <td className="border border-gray-300 p-3 font-semibold text-purple-600 dark:text-purple-400">Hermes Agent</td>
+        <td className="border border-gray-300 p-3">Besseres Benutzererlebnis</td>
+      </tr>
+      <tr className="bg-gray-50 dark:bg-gray-900">
+        <td className="border border-gray-300 p-3">Eine KI, die sich an alles erinnern kann</td>
+        <td className="border border-gray-300 p-3 font-semibold text-purple-600 dark:text-purple-400">Hermes Agent</td>
+        <td className="border border-gray-300 p-3">Ein detaillierteres Gedächtnissystem</td>
+      </tr>
+      <tr className="bg-white dark:bg-gray-800">
+        <td className="border border-gray-300 p-3">Schnelle Anbindung an mehr als 20 Kanäle erforderlich</td>
+        <td className="border border-gray-300 p-3 font-semibold text-blue-600 dark:text-blue-400">OpenClaw</td>
+        <td className="border border-gray-300 p-3">Plug-in-basierte Kanäle, sofort einsatzbereit</td>
+      </tr>
+      <tr className="bg-gray-50 dark:bg-gray-900">
+        <td className="border border-gray-300 p-3">Anpassung des KI-Verhaltens/der Arbeitsabläufe erforderlich</td>
+        <td className="border border-gray-300 p-3 font-semibold text-purple-600 dark:text-purple-400">Hermes Agent</td>
+        <td className="border border-gray-300 p-3">Flexibleres Skill-System</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+---
+
+## 🎓 Zusammenfassung
+
+<div className="my-8 rounded-xl border border-gray-200 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 p-8 dark:border-gray-700 dark:from-blue-900/20 dark:via-purple-900/20 dark:to-pink-900/20">
+  <h3 className="mb-6 text-center text-2xl font-bold text-gray-800 dark:text-gray-200">Zwei Designphilosophien, jede mit ihren eigenen Stärken</h3>
+  <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+    <div className="rounded-lg border border-blue-200 bg-white/80 p-6 dark:border-blue-800 dark:bg-gray-800/80">
+      <div className="mb-3 flex items-center">
+        <span className="mr-3 text-3xl">🌐</span>
+        <h4 className="text-xl font-bold text-blue-600 dark:text-blue-400">OpenClaw</h4>
+      </div>
+
+      <p className="text-gray-700 dark:text-gray-300">&lt;strong&gt;Der persönliche KI-Assistent mit der umfassendsten Kanalabdeckung &lt;/strong&gt;</p>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Der Schwerpunkt liegt auf „alles miteinander verbinden“, damit KI allgegenwärtig ist</p>
+    </div>
+
+    <div className="rounded-lg border border-purple-200 bg-white/80 p-6 dark:border-purple-800 dark:bg-gray-800/80">
+      <div className="mb-3 flex items-center">
+        <span className="mr-3 text-3xl">💻</span>
+        <h4 className="text-xl font-bold text-purple-600 dark:text-purple-400">Hermes Agent</h4>
+      </div>
+
+      <p className="text-gray-700 dark:text-gray-300">&lt;strong&gt;Der CLI-KI-Agent mit dem besten Terminal-Erlebnis&lt;/strong&gt;</p>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Der Schwerpunkt liegt auf „tiefgehender Interaktion“ – entwickelt für professionelle Nutzer</p>
+    </div>
+
+  </div>
+
+  <div className="rounded-lg border-l-4 border-indigo-500 bg-indigo-50 p-4 dark:bg-indigo-900/20">
+    <p className="text-indigo-800 dark:text-indigo-200">
+      Beide sind hervorragende Beispiele für &lt;strong&gt;Harness Engineering&lt;/strong&gt;. OpenClaw
+      veranschaulicht den „Breiten-zuerst“-Ansatz, während der Hermes Agent den „Tiefen-zuerst“-Ansatz veranschaulicht.
+    </p>
+  </div>
+</div>
+
+<div className="mt-8 text-center">
+  <p className="text-lg text-gray-700 dark:text-gray-300">Die Wahl hängt von Ihrem Anwendungsszenario ab 🎯</p>
+  <p className="mt-2 text-gray-600 dark:text-gray-400">
+    Benötigen Sie plattformübergreifende, einheitliche Antworten? Entscheiden Sie sich für {' '}
+    &lt;strong className="text-blue-600 dark:text-blue-400"&gt;OpenClaw&lt;/strong&gt;
+  </p>
+  <p className="text-gray-600 dark:text-gray-400">
+    Benötigen Sie einen leistungsstarken Befehlszeilen-Assistenten? Entscheiden Sie sich für {' '}
+    &lt;strong className="text-purple-600 dark:text-purple-400"&gt;
+      Hermes Agent
+    &lt;/strong&gt;
+  </p>
+  <p className="mt-4 text-xl font-semibold text-indigo-600 dark:text-indigo-400">Beide sind es wert, näher untersucht und genutzt zu werden 🚀</p>
+</div>

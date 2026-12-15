@@ -1,0 +1,458 @@
+---
+title: >-
+  Agent und Obsidian: Die persönliche Wissensdatenbank in ein einsetzbares
+  zweites Gehirn verwandeln
+date: '2026-05-15'
+lastmod: '2026-08-04'
+tags:
+  - AI
+  - Agent
+  - Obsidian
+  - 个人知识管理
+  - 工作流
+summary: >-
+  Durch die Kombination von Agent und Obsidian ist die persönliche
+  Wissensdatenbank nicht mehr nur ein statischer Notizspeicher, sondern wird zu
+  einer langfristigen Wissensplattform, die durchsuchbar, organisierbar,
+  wiederverwendbar und exportierbar ist.
+tldr: >-
+  Agent ersetzt Obsidian nicht, sondern verwandelt es von einem statischen
+  Notizarchiv in eine abrufbare Wissensplattform: Obsidian speichert bestätigtes
+  Wissen, während Agent für das Abrufen, Aufbereiten und Umschreiben zuständig
+  ist. Entscheidend ist dabei, dass nur von dir bestätigte Erkenntnisse
+  aufgenommen werden – andernfalls würde die Wissensdatenbank mit zunehmender
+  Größe immer unbrauchbarer werden.
+draft: false
+sourceHash: 9545959770827c318428e7f018ec7cfde3ee0b85e8349a09d7a90785a21c6ed1
+translatedAt: '2026-12-15T06:42:35.046Z'
+---
+# Agent und Obsidian: Verwandeln Sie Ihre persönliche Wissensdatenbank in ein handlungsfähiges zweites Gehirn
+
+Viele Menschen nutzen Obsidian, um Notizen, Ideen, Projektunterlagen und Fehlerprotokolle an einem Ort zu sammeln, den sie langfristig im Griff haben. Viele nutzen Agent, damit die KI ihnen beim Schreiben von Code, beim Recherchieren, beim Organisieren von Informationen und beim Erstellen von Dokumenten hilft.
+
+Beides ist für sich genommen schon sehr wertvoll, aber wirklich interessant ist, was passiert, wenn man beides kombiniert:
+
+```text
+对话 / 排查 / 阅读 / 会议
+        |
+        v
+Agent 加工、总结、追问、整理
+        |
+        v
+Obsidian 沉淀为可复用知识
+        |
+        v
+下一次 Agent 再读取、连接、改写、输出
+```
+Meiner Auffassung nach **ersetzt Agent Obsidian nicht, sondern verwandelt Obsidian von einer „statischen Notizsammlung“ in eine „aufrufbare Wissensplattform“.**
+
+Obsidian ist dafür zuständig, verifiziertes Wissen zu speichern, während Agent dafür sorgt, dieses Wissen abzurufen, zu verknüpfen und anzuwenden.
+
+Wenn du mit Obsidian selbst noch nicht vertraut bist, kannst du dir zunächst diesen Einführungsartikel ansehen: [Was ist Obsidian: Von der Installation bis zum Öffnen der Wissensdatenbank über die Befehlszeile](/blog/20260523-what-is-obsidian).Darin werden zunächst Vault, Markdown, doppelte Verknüpfungen und die CLI erklärt, bevor auf den in diesem Artikel behandelten Agent-Workflow eingegangen wird.
+
+Wenn du zum ersten Mal mit Obsidian in Berührung kommst, kannst du es zunächst als einen „Markdown-Wissensordner auf deinem eigenen Computer“ verstehen.
+
+Der größte Unterschied zu gewöhnlichen Cloud-Notizdiensten liegt nicht in einer komplexeren Benutzeroberfläche, sondern in einer einfacheren Grundstruktur: Ein „Vault“ ist ein lokaler Ordner, und eine Notiz ist in der Regel eine `.md`
+-Datei. Du kannst sie mit Obsidian öffnen oder direkt im Dateisystem anzeigen, sichern, durchsuchen und migrieren.
+
+Die in Obsidian oft erwähnten „Doppelverknüpfungen“ bestehen im Wesentlichen darin, die aktuelle Notiz mit einer anderen Notiz zu verknüpfen, indem man beispielsweise `[[另一篇笔记]]`
+schreibt. Die Graph-Ansicht stellt diese Verknüpfungen lediglich grafisch dar; wirklich wichtig ist nicht, wie schön das Diagramm aussieht, sondern dass das Wissen gegenseitig aufeinander verweisen kann.
+
+In diesem Artikel geht es daher nicht darum, „wie man Obsidian besonders fortgeschritten einrichtet“, sondern um eine viel einfachere Frage: Wenn Ihr Wissen ohnehin bereits in Form von Dateien und Links vorliegt, kann der Agent es dann wieder in Ihren Arbeitsalltag integrieren?
+
+## Warum gewöhnliche Chat-Protokolle nicht ausreichen
+
+Wenn wir mit KI kommunizieren, verfallen wir leicht einer Illusion: Solange die Modelle immer leistungsfähiger werden, löst sich das Problem des Gedächtnisses von selbst.
+
+In der Praxis geht es jedoch nicht darum, ob ein Modell sich an einige Kontextrunden erinnern kann, sondern darum, ob dieser Kontext langfristig, stabil und nachprüfbar zu eigenem Kapital werden kann.
+
+Das Gedächtnis eines gewöhnlichen Chats weist in der Regel mehrere Probleme auf.
+
+Erstens **bricht der Kontext ab**. Der Projektkontext, die Schnittstellenfelder und die Geschäftsregeln, über die heute gesprochen wurde, müssen bei einer neuen Sitzung in ein paar Tagen wahrscheinlich erneut erklärt werden. Selbst wenn das System über eine Art Langzeitgedächtnis verfügt, speichert es die Informationen nicht unbedingt in der von Ihnen gewünschten Struktur.
+
+Zweitens: **Schlussfolgerungen lassen sich nur schwer wiederverwenden**. Eine Fehlerbehebung kann zwei Stunden dauern, doch am Ende sind nur drei Dinge wirklich wertvoll: Was war die Ursache, wie lässt sich das überprüfen und was ist beim nächsten Mal zu tun? Bleiben diese Schlussfolgerungen nur im Chatverlauf erhalten, werden sie schnell zu einem vagen „Ich glaube, das habe ich schon einmal nachgeschlagen“.
+
+Drittens: **Unklare Wissensgrenzen**. Im Chatverlauf vermischen sich Vermutungen, Vorgehensweisen, Fehlversuche und endgültige Schlussfolgerungen. Wenn man den gesamten Inhalt direkt als Wissen speichert, verzerrt dies bei der nächsten Wiederverwendung die Urteilsfähigkeit.
+
+Daher benötigt der Agent eine stabilere externe Wissensebene. Diese Wissensebene sollte nicht nur das interne Gedächtnis des Modells selbst sein, sondern etwas, das der Nutzer sehen, bearbeiten, organisieren und versionieren kann.
+
+Genau hier kommt Obsidian ins Spiel.
+
+## Obsidian eignet sich als langfristige Wissensebene für den Agent
+
+Der zentrale Vorteil von Obsidian sind weder coole Plugins noch die Mindmap-Ansicht, sondern seine Schlichtheit: lokale Markdown-Dateien, gewöhnliche Verzeichnisse, bidirektionale Verknüpfungen, Durchsuchbarkeit und Migrierbarkeit.
+
+Für Menschen ist es eine Notiz-Software. Für den Agenten gleicht es eher einem lokalen Wissensdateisystem.
+
+Diese Eigenschaften sind entscheidend.
+
+### Markdown ist die natürliche Schnittstelle
+
+Markdown ist sowohl menschenfreundlich als auch programmfreundlich.
+
+Eine Obsidian-Notiz kann sowohl direkt von Menschen gelesen als auch von einem Agenten über das Dateisystem, die Befehlszeile oder Skripte ausgelesen werden. Im Gegensatz zu manchen proprietären Wissensdatenbanken werden die Inhalte nicht in einer Datenbank versteckt, und es besteht keine Notwendigkeit, alle Informationen über eine komplexe API zu leiten.
+
+Das bedeutet, dass der Agent viele konkrete Aufgaben übernehmen kann:
+
+- Historische Notizen zu einem bestimmten Projekt finden.
+- Nach dem Lesen einer Reihe von Artikeln gemeinsame Schlussfolgerungen zusammenfassen.
+- Den Fehlerbehebungsprozess in ein Teamdokument umschreiben.
+- Vereinzelte Ideen zu einem Blog-Entwurf zusammenfassen.
+- Bestehende Notizen um Inhaltsverzeichnisse, Tags, Zitate und Folgeaktionen ergänzen.
+
+Der Schwerpunkt liegt hier nicht darauf, dass „KI Markdown schreiben kann“, sondern darauf, dass Markdown es Menschen und Agenten ermöglicht, denselben Wissensbestand gemeinsam zu nutzen.
+
+### Doppelte Verknüpfungen ermöglichen es, Wissen miteinander zu verbinden
+
+Die Verknüpfungsweise von Obsidian eignet sich hervorragend für den langfristigen Aufbau von Wissen.
+
+Nehmen wir zum Beispiel an, Sie haben eine Notiz namens `Agent Loop`
+, eine weitere namens `工具调用机制`
+und noch eine namens `Agent 与 Obsidian 工作流`
+. Diese müssen nicht in einem einzigen riesigen Dokument zusammengefasst werden, sondern verweisen lediglich über Links aufeinander.
+
+Wenn der Agent diese Notizen liest, erhält er nicht nur einen Textabschnitt, sondern ein ganzes Wissensnetzwerk:
+
+```text
+[[Agent Loop]]
+    -> [[工具调用机制]]
+    -> [[长期记忆]]
+    -> [[Obsidian 工作流]]
+    -> [[博客输出流程]]
+```
+Menschen eignen sich zum Stöbern im Netzwerk, der Agent zum Durchsuchen und Umstrukturieren. Beide ergänzen sich perfekt.
+
+### Lokale Dateien machen Wissen zu deinem Eigentum
+
+Dieser Punkt wird oft unterschätzt.
+
+Wenn das gesamte Wissen nur in einem bestimmten Online-Dienst gespeichert ist, kannst du es zwar nutzen, hast aber kaum vollständige Kontrolle darüber. Exportformate, Synchronisierungsstrategien, Suchfunktionen und Automatisierungsmöglichkeiten unterliegen den Einschränkungen der jeweiligen Plattform.
+
+Das lokale Dateimodell von Obsidian lässt Wissen eher wie ein Code-Repository erscheinen: Man kann Backups erstellen, suchen, Skripte ausführen, Daten migrieren und bei Bedarf den Agent direkt darauf zugreifen lassen.
+
+Für eine persönliche Wissensdatenbank ist diese Kontrollierbarkeit von entscheidender Bedeutung.
+
+## Welche Rolle sollte der Agent in dieser Kombination spielen?
+
+Der Agent sollte nicht nur eine „automatische Notizmaschine“ sein. Würde er lediglich jeden Chat unverändert in Obsidian einfügen, würde die Wissensdatenbank schnell zu einer weiteren Müllhalde für Chat-Protokolle werden.
+
+Eine sinnvollere Aufgabenteilung sieht so aus:
+
+```text
+Agent：提炼、归纳、连接、改写、校验
+Obsidian：保存、组织、回看、沉淀、复用
+人：判断、确认、取舍、命名、建立边界
+```
+Das heißt, der größte Wert des Agenten liegt nicht darin, alles für dich zu speichern, sondern darin, die mühsame Arbeit in der Mitte für dich zu erledigen.
+
+### Wissen aus Dialogen extrahieren
+
+In einer technischen Diskussion gibt es viele prozessbezogene Informationen. Zum Beispiel:
+
+- Was waren die anfänglichen Vermutungen?
+- Welche Ansätze wurden im Verlauf ausgeschlossen?
+- Auf welches Feld oder welchen Codepfad wurde schließlich der Fokus gelegt?
+- Wie lässt sich dieses Problem beim nächsten Mal schnell überprüfen?
+- Welche Schlussfolgerungen sind gesichert, welche sind nur vorläufige Annahmen?
+
+Es ist sehr anstrengend, direkt eine Zusammenfassung zu schreiben, daher ist man oft zu faul dafür. Der Agent kann diesen Prozess in strukturierte Notizen umwandeln:
+
+```markdown
+## 背景
+
+这次问题发生在什么场景。
+
+## 现象
+
+用户看到什么，系统日志里有什么。
+
+## 排查路径
+
+1. 先看了哪里。
+2. 排除了什么。
+3. 最终证据是什么。
+
+## 结论
+
+真正原因是什么。
+
+## 下次复用
+
+再遇到类似问题时，优先查哪些字段、日志、接口。
+```
+Nur solche Notizen sind beim nächsten Mal nützlich. Es handelt sich nicht um einen Chat-Verlauf, sondern um ein Komprimat aus Erfahrungen.
+
+### Den Kontext aus Notizen wiederherstellen
+
+Ein weiterer Vorteil von Agent besteht darin, dass er dir hilft, den Kontext wiederzufinden.
+
+Nehmen wir an, du arbeitest nach einem Monat Pause an einem bestimmten Projekt weiter und erinnerst dich nur noch daran: „Wir haben doch vorher darüber gesprochen, warum diese Schnittstelle nicht in den kommerziellen Betrieb übernommen werden kann.“ In diesem Fall musst du nicht einen Haufen Chat-Protokolle durchforsten, sondern kannst Agent beauftragen, in Obsidian nach den entsprechenden Notizen zu suchen.
+
+Im Idealfall liefert der Agent nicht einfach eine Unmenge an Suchergebnissen, sondern einen aufbereiteten Kontext:
+
+- Die wichtigsten Schlussfolgerungen aus früheren Diskussionen.
+- Relevante Felder und geschäftliche Hürden.
+- Welche Einschätzungen bereits durch die Datenbank oder den Code verifiziert wurden.
+- Welche Punkte damals noch nicht geklärt waren.
+- Wo bei der aktuellen Aufgabe angeknüpft werden sollte.
+
+Das ist der Wert von Obsidian als externes Gedächtnis: Es erspart dem Agenten, jedes Mal bei Null anfangen zu müssen.
+
+### Wissen in Output umwandeln
+
+Die Inhalte in Obsidian sind in der Regel für einen selbst geschrieben, während Blogs, Teamdokumente und Anforderungsbeschreibungen für andere bestimmt sind. Beides sind nicht dieselben Textarten.
+
+Der Agent eignet sich hervorragend für die Aufgabe der „Umschreibung“.
+
+Beispielsweise können Notizen zur Fehlerbehebung in einem Projekt wie folgt umgeschrieben werden:
+
+- Interne Fehleranalyse im Team.
+- Beschreibung der Schnittstellenabläufe.
+- Ein für den eigenen Gebrauch bestimmtes Handbuch.
+- Ein Blogbeitrag für Leser.
+- Ein Dokument zur Klärung der Anforderungen für das Produkt oder das Geschäft.
+
+Derselbe Wissensbestand kann durch unterschiedliche Umformulierungen für verschiedene Szenarien genutzt werden.
+
+Das ist meiner Meinung nach auch der produktivste Aspekt der Kombination aus Agent und Obsidian: **Obsidian bewahrt die ursprünglichen Erkenntnisse, während Agent dafür zuständig ist, diese entsprechend dem jeweiligen Zielszenario neu zu strukturieren und auszudrücken.**
+
+## Ein alltägliches Beispiel
+
+Nehmen wir an, Sie haben gerade eine Projektbesprechung hinter sich und verfügen nur über einen Abschnitt aus dem Besprechungsprotokoll:
+
+```text
+今天讨论了新功能的上线节奏。大家担心一次性全量发布风险太高，
+所以决定先灰度一部分用户。后续需要补充回滚方案、监控指标和通知文案。
+```
+Wenn Sie diesen Text einfach in Ihre Notizen kopieren, wird er schnell zu einem isolierten Eintrag. Wenn Sie ihn nach einiger Zeit wieder lesen, müssen Sie möglicherweise erneut abwägen: Was wurde bei dieser Besprechung eigentlich beschlossen? Was ist noch zu erledigen? In welchem Zusammenhang steht das mit den bisherigen Veröffentlichungsrichtlinien?
+
+In diesem Fall kann der Agent den Text zunächst in eine für die Aufbewahrung besser geeignete Version umwandeln:
+
+```markdown
+## 背景
+
+新功能准备上线，但团队担心一次性全量发布风险过高。
+
+## 已确认结论
+
+- 采用灰度发布，而不是直接全量发布。
+- 灰度范围先覆盖一部分用户。
+
+## 后续行动
+
+- 补充回滚方案。
+- 明确监控指标。
+- 准备通知文案。
+
+## 相关链接
+
+- [[发布流程]]
+- [[灰度策略]]
+- [[线上回滚预案]]
+```
+Nach dem Speichern in Obsidian ist es nicht mehr nur ein Protokoll, sondern ein durchsuchbarer, verlinkbarer und wiederverwendbarer Arbeitsknoten. Wenn Sie das nächste Mal einen Veröffentlichungsplan erstellen müssen, kann der Agent zunächst diese Notiz und die zugehörigen Links auslesen und daraus einen vollständigeren Entwurf generieren.
+
+Das Wesentliche an diesem Beispiel ist nicht die Komplexität der Automatisierung, sondern die klare Aufgabenteilung: Die Ausgangsinformationen stammen aus der tatsächlichen Arbeit, der Agent ist für die Aufbereitung zuständig, Obsidian für die Speicherung, und bei der nächsten Aufgabe wird das alte Wissen wieder abgerufen.
+
+## Ein umsetzbarer Arbeitsablauf
+
+Ein Arbeitsablauf, der langfristig wirklich durchgehalten werden kann, darf nicht zu komplex sein. Mein Vorschlag ist, mit einem minimalen geschlossenen Kreislauf zu beginnen.
+
+### Schritt 1: Den Agent in echte Aufgaben einbinden
+
+Mache keine Notizen nur um der Notizen willen. Beziehe den Agent zunächst in echte Aufgaben ein, zum Beispiel:
+
+- Ein Problem im Live-Betrieb beheben.
+- Den Code eines Projekts lesen.
+- Einen Geschäftsprozess strukturieren.
+- Einen technischen Blogbeitrag verfassen.
+- Die Ergebnisse einer Besprechung zusammenfassen.
+
+Nur bei echten Aufgaben entsteht echtes Wissen.
+
+### Schritt 2: Den Agent eine „speicherbare Version“ erstellen lassen
+
+Speichern Sie am Ende der Aufgabe nicht direkt den gesamten Chatverlauf, sondern lassen Sie den Agenten eine speicherbare Version ausgeben.
+
+Verwenden Sie dazu beispielsweise folgenden Befehl:
+
+```text
+请把这次讨论整理成一篇 Obsidian 笔记。
+要求：
+1. 只保留已确认的事实和结论。
+2. 区分背景、证据、结论、后续行动。
+3. 不保留无效尝试，除非它能帮助下次排查。
+4. 给出适合的标题、标签和相关链接建议。
+```
+Der Kern dieses Schritts ist das Filtern. Nicht jede Unterhaltung ist es wert, in die Wissensdatenbank aufgenommen zu werden.
+
+### Schritt 3: In Obsidian schreiben und die Struktur beibehalten
+
+Achten Sie beim Speichern auf eine einheitliche Struktur, anstatt alle Notizen in einem einzigen Ordner zu sammeln.
+
+Sie können die Struktur entsprechend Ihrer Arbeitsweise gestalten, zum Beispiel:
+
+```text
+1. Input/
+  学习笔记/
+  项目排查/
+  临时想法/
+
+2. Areas/
+  工作流/
+  AI Agent/
+  技术架构/
+
+3. Knowledge/
+  方法论/
+  长期复用手册/
+```
+Der Ordner muss nicht von Anfang an perfekt sein, sollte aber für Sie und den Agenten verständlich sein.
+
+### Schritt 4: Bei Folgeaufgaben zunächst alte Notizen abrufen
+
+Die eigentliche Veränderung findet beim nächsten Mal statt.
+
+Wenn Sie erneut eine ähnliche Aufgabe bearbeiten, lassen Sie den Agenten zunächst Obsidian durchsuchen, bevor Sie mit der neuen Arbeit beginnen:
+
+```text
+请先从我的 Obsidian 中找一下和这个主题相关的历史笔记，
+总结已有结论、未解决问题和可以复用的路径。
+```
+Auf diese Weise dient die Wissensdatenbank nicht nur als Archiv, sondern fließt aktiv wieder in den Arbeitsablauf ein.
+
+### Schritt 5: Gesammelte Inhalte in Output umwandeln
+
+Wenn sich zu einem Thema genügend Material angesammelt hat, können Sie den Agenten beauftragen, es in einen externen Output umzuformulieren.
+
+Beispiel:
+
+```text
+请基于这些 Obsidian 笔记，改写成一篇博客。
+要求：
+1. 不要照搬笔记结构。
+2. 面向没有上下文的读者重新组织。
+3. 用一个完整故事串起来。
+4. 保留方法论，但删除内部敏感细节。
+```
+Dieser Schritt sorgt für einen Zinseszinseffekt beim Wissen. Man fängt nicht jedes Mal bei einer leeren Seite an, sondern baut auf bereits vorhandenem Wissen auf und verfeinert die Darstellung.
+
+## Die wichtigste Grenze: Nur verifiziertes Wissen gelangt in Obsidian
+
+Bei der Kombination von Agent und Obsidian ist der häufigste Fehler eine „übermäßige Automatisierung“.
+
+Die scheinbar bequemste Lösung ist, nach jedem Gespräch automatisch den gesamten Chatverlauf in Obsidian zu speichern. Kurzfristig mag das angenehm sein, langfristig ist es jedoch fatal.
+
+Denn die Wissensdatenbank füllt sich dann mit folgenden Inhalten:
+
+- Bereits widerlegte Vermutungen.
+- Unüberprüfte Einschätzungen.
+- Störsignale aus dem Prozess.
+- Sich wiederholender Kontext.
+- Vorübergehende Informationen, die nur im jeweiligen Moment von Bedeutung waren.
+
+Mit der Zeit wird der Agent, wenn er diese Inhalte erneut ausliest, Störsignale als Wissen und Vermutungen als Fakten betrachten.
+
+Deshalb empfehle ich lieber einen einfachen Grundsatz:
+
+&gt; Speichere in Obsidian nur bestätigte Erkenntnisse; Chatverläufe dienen lediglich als Rohmaterial.
+
+Das klingt vielleicht konservativ, entscheidet aber darüber, ob die Wissensdatenbank langfristig intakt bleibt.
+
+Der Agent kann dir beim Ordnen helfen, aber letztendlich sollte ein Mensch bestätigen:
+
+- Trifft diese Schlussfolgerung wirklich zu?
+- Gibt es Belege dafür?
+- Lohnt es sich, sie langfristig aufzubewahren?
+- In welchem Verzeichnis lässt sie sich am einfachsten wiederverwenden?
+- Zu welchen alten Notizen sollte ein Link gesetzt werden?
+
+Der Mensch muss nicht die gesamte Routinearbeit erledigen, sollte sich aber das Recht auf eigene Beurteilung vorbehalten.
+
+## Der Agent ist kein zweites Gehirn, und Obsidian auch nicht
+
+Viele Tools sprechen gerne vom „zweiten Gehirn“, aber ich halte folgende Aussage für zutreffender: Das zweite Gehirn ist kein einzelnes Tool, sondern ein Arbeitsmechanismus.
+
+In diesem Mechanismus:
+
+- Obsidian dient der langfristigen Speicherung.
+- Der Agent ist die Fähigkeit zur Verarbeitung und zum Abruf.
+- Markdown ist die gemeinsame Schnittstelle.
+- Links sind Wissensbeziehungen.
+- Das menschliche Urteilsvermögen ist die Qualitätskontrolle.
+
+Fehlt auch nur ein Teil, ist das System unvollständig.
+
+Gibt es nur Obsidian, aber keinen Agent, schlummert das Wissen leicht. Man schreibt zwar viele Notizen, muss aber beim Gebrauch dennoch selbst darin blättern, sie selbst lesen und selbst ordnen.
+
+Gibt es nur den Agent, aber kein Obsidian, verflüchtigt sich das Wissen leicht. Man führt zwar viele Gespräche, muss aber beim nächsten Mal den Kontext erneut erklären.
+
+Wenn beide Komponenten kombiniert werden, ergibt sich folgender idealer Zustand:
+
+```text
+Agent 让知识流动起来。
+Obsidian 让知识沉淀下来。
+人决定哪些知识值得留下。
+```
+## Wie würde ich anfangen?
+
+Wenn ich diesen Workflow von Grund auf neu aufbauen würde, würde ich nicht sofort mit komplexer Automatisierung beginnen und auch nicht zuerst eine Menge Plugins recherchieren. Ich würde mir zunächst 5 Minuten Zeit nehmen, um einen minimalen geschlossenen Regelkreis zum Laufen zu bringen.
+
+Erstens: Ich erstelle in Obsidian einen ganz einfachen „Vault“ und lege zunächst nur vier Ordner an:
+
+```text
+Inbox/
+Projects/
+Knowledge/
+Outputs/
+```
+
+`Inbox`
+für temporäre Eingaben, `Projects`
+für Projektabläufe, `Knowledge`
+für langfristige Methoden und Schlussfolgerungen sowie `Outputs`
+für Inhalte, die als Blogbeitrag, Dokument oder Vorschlag veröffentlicht werden sollen. Diese Struktur muss nicht perfekt sein – sie muss zunächst nur ausreichen.
+
+Zweitens: Erstellen Sie zunächst eine echte Notiz, anstatt ein fiktives Wissenssystem zu entwerfen. Beginnen Sie mit der konkretesten Sache des heutigen Tages:
+
+```text
+请把我今天这次讨论整理成一篇 Obsidian 笔记。
+只保留确认后的结论、后续行动和下次可复用的信息。
+```
+Drittens: Geben Sie dem Agent feste „Schreibrichtlinien“:
+
+- Der Titel muss suchbar sein.
+- Im ersten Absatz muss klar dargelegt werden, welches Problem diese Notiz löst.
+- Trennen Sie Schlussfolgerungen und Belege.
+- Unklare Inhalte müssen deutlich gekennzeichnet werden.
+- Verknüpfe relevante Notizen miteinander.
+
+Viertens: Stelle dir nach Abschluss jeder konkreten Aufgabe nur eine Frage:
+
+```text
+这次有没有值得下次复用的知识？
+```
+Wenn ja, lass den Agent die Notiz aufbereiten und in Obsidian eintragen. Wenn nicht, speichere sie nicht.
+
+Diese Entscheidung ist wichtig. Eine Wissensdatenbank ist nicht umso besser, je größer sie ist, sondern umso besser, je besser sie wiederverwendbar ist.
+
+## Zusammenfassung
+
+Die Kombination aus Agent und Obsidian bedeutet nicht, „die KI automatisch alles für mich notieren zu lassen“, sondern einen zuverlässigeren Wissenskreislauf zu etablieren:
+
+```text
+真实任务产生经验
+Agent 提炼经验
+Obsidian 保存经验
+下一次任务复用经验
+Agent 再把经验改写成新的输出
+```
+Sobald dieser Kreislauf in Gang kommt, ist Obsidian nicht mehr nur ein stiller Notizspeicher, sondern wird zu einer langfristigen Wissensschicht, auf die der Agent zurückgreifen kann.
+
+Der wahre Wert liegt nicht in einem bestimmten Tool, sondern in dieser Arbeitsteilung:
+
+- Der Agent ist dafür zuständig, Wissen so aufzubereiten, dass es leichter nutzbar ist.
+- Obsidian ist dafür zuständig, Wissen langfristig und zuverlässig zu speichern.
+- Der Mensch ist dafür zuständig, zu beurteilen, was echtes Wissen ist.
+
+Nur wenn diese drei Komponenten gut zusammenwirken, verwandelt sich die persönliche Wissensdatenbank von „Ich habe viel geschrieben“ in „Diese Informationen können mir bei meiner nächsten Arbeit wirklich helfen“.
