@@ -95,7 +95,7 @@ export default function ArticleOrbit({
       <div className="pointer-events-none absolute inset-x-0 bottom-0">
         {/* Under the title column, clear of the scene on the right. */}
         <div className="container-atelier pb-8">
-          <div className="ml-[13rem] w-96 border-t border-gray-900/20 pt-3 dark:border-white/20">
+          <div className="ml-[13rem] max-w-lg border-t border-gray-900/20 pt-3 2xl:max-w-xl dark:border-white/20">
             <p className="type-meta text-gray-600 dark:text-gray-400">
               {label}
             </p>
