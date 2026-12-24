@@ -1,7 +1,7 @@
 ---
 title: 不买企业版，给 Vercel 博客套上 Cloudflare 优选
 date: '2026-12-15'
-lastmod: '2026-12-15'
+lastmod: '2026-12-24'
 tags:
   - Cloudflare
   - Vercel
@@ -11,57 +11,91 @@ tags:
 draft: false
 images:
   - /static/images/cloudflare-saas-accel/cover.png
-summary: 记录给 Vercel 上的 Next.js 博客接入 Cloudflare for SaaS 免费优选和阿里云子域分流的全过程，包括 CAA 拦截、缓存规则覆盖顺序、RSC 防串缓存和联通单独分流排查。
-tldr: 保留 Vercel 源站，用第二个 Cloudflare 域名承载免费 SaaS，把博客子域通过 NS 委派给阿里云 DNS 做国内外分流，再把边缘缓存规则排在绕过规则前面，即可零月费把大陆打开速度压到半秒内。
+summary: 手把手给 Vercel 上的 Next.js 博客接入 Cloudflare for SaaS 免费优选与阿里云子域分流，附全部可复制规则表达式、验收标准与避坑清单。
+tldr: 保留 Vercel 源站，用第二个 Cloudflare 域名承载免费 SaaS，把博客子域委派给阿里云 DNS 做国内外分流，再把边缘缓存排在绕过规则前，即可零月费把大陆访问压到半秒内。
 ---
 
-博客一直托管在 Vercel，海外访问很稳，从中国大陆直连却经常慢半拍。以前图省事，我一直放着没动，直到最近想把国内访问延迟降下来，同时又不想为了自定义回源规则去买 Cloudflare 企业方案。
+博客一直托管在 Vercel，海外打开很稳，从中国大陆直连却经常要等好几秒。做完下面这套配置以后，不改一行博客代码，也不迁移 Vercel，月费保持为零，中国大陆访问命中边缘缓存后首字节耗时可以从 2.70 秒降到 0.50 秒左右。
 
-动手前我先看了一遍仓库，确认这条路不能靠整体迁移解决。我的站点跑在 Next.js 15 上，中间件管着 `next-intl` 语言检测、旧链接 308 跳转和下线项目重定向，配置里还带着全站安全头、`next/image` AVIF 转码和动态 OG 卡片。如果改成纯静态导出，这些能力会直接丢掉；如果硬塞进 Cloudflare Workers，打包体积又容易撞上免费版的 3 MiB 上限，最后还得按月付费。
+动手前我也考虑过把整站迁去 Cloudflare，查了一遍仓库就放弃了。站里跑着 Next.js 15，中间件负责 `next-intl` 语言检测、旧链接 308 跳转和下线项目重定向，配置里还有全站安全头、`next/image` AVIF 转码和动态 OG 卡片。改成纯静态导出会直接丢掉这些功能，塞进 Cloudflare Workers 又容易撞上免费版的 3 MiB 包体上限，最后还得按月付费。
 
-最后留下的方案没有改一行博客代码，也没有迁移主域名，只用了一个闲置域名和阿里云 DNS 免费版。
+为了脱敏，下文的博客主域名统一写成 `example.com`，博客入口写成 `www.example.com`，负责承载 SaaS 的第二个闲置域名写成 `saas-origin.example`，各类验证串与专属 CNAME 也都做了替换。文中所有耗时与拨测数字均来自 2026 年 12 月 15 日的实测。
 
-为了脱敏，下文里的博客主域统一写成 `www.example.com`，承载 SaaS 的第二个域名写成 `saas-origin.example`，各类验证串和专属 CNAME 也都做了替换。文中给出的耗时和全国拨测数字来自 2026 年 12 月 15 日的实测。
+## 先用三句话看懂借壳优选的原理
 
-## 双域名加子域委派，不动根域和其他服务
+整套方案之所以要来回切四个后台，目的只有下面三步。
 
-想要在不买企业版的前提下走 Cloudflare 优选，常见做法是利用 Cloudflare for SaaS 里的自定义主机名功能。它把接入和解析拆成两半，边缘节点通过自定义主机名认出你的域名并回源，实际对访客返回的 IP 则由外部 DNS 的分线路解析来决定。免费账户有 100 个自定义主机名额度，激活时只需绑定信用卡或 PayPal 做零元验证，不会扣费。
+第一，访客查询 `www.example.com` 时，阿里云 DNS 按地区和运营商给出不同的 CNAME。中国大陆访客拿到 `saas.sin.fan` 指向的 Cloudflare 优选节点，海外访客拿到 Cloudflare 官方节点。
 
-这里有两个绕不开的限制。Cloudflare 不允许在同一个域名区域里把自己加进自定义主机名，所以手头必须有第二个托管在 Cloudflare 上的域名当壳子；另外 Cloudflare 免费版不支持按境内境外和三大运营商分流，最终访问域名的权威解析必须放到支持分线路的国内 DNS 服务商那里。
+第二，访客连上优选节点后，浏览器请求头里带着 `Host: www.example.com`。负责借壳的 `saas-origin.example` 已经开通了 Cloudflare for SaaS 自定义主机名，节点认出这是绑定过的域名，就会按这个域名对应的缓存和回源规则处理。
 
-根域名 `example.com` 下面还挂着其他自托管子域和发信认证记录，整域迁出太麻烦，也没必要。我最后只把博客入口 `www.example.com` 通过 NS 记录单独委派给了阿里云 DNS 免费版，根域和其他子域全部留在 Cloudflare 原地不动。
+第三，命中边缘缓存就直接返回 HTML，没命中就回源到 `blog-origin.saas-origin.example`，再由它转给 Vercel 源站拿内容。
 
-对比了几家国内 DNS 免费版以后，选阿里云的原因很实际。腾讯云 DNSPod 免费版不支持子域独立托管，要把整个根域迁过去才能用；阿里云云解析免费版允许直接添加 `www.example.com` 作为独立解析区，做一次 TXT 归属校验就行，并且自带默认、电信、联通、移动和境外线路。唯一要注意的是免费版最小 TTL 为 10 分钟，而且没有海外权威解析节点，海外访客在缓存过期后的首次 DNS 查询会多绕几十到一百多毫秒。
+之所以必须准备两个域名，是因为 Cloudflare 不允许在同一个域名区域里把自己加进自定义主机名。另外 Cloudflare 免费版不支持国内外和三大运营商分流，所以只能把 `www.example.com` 这一个子域通过 NS 记录委派给阿里云 DNS 免费版，根域名 `example.com` 和其他自托管子域全部留在 Cloudflare 原地不动。
 
 ![双域名与阿里云子域 NS 委派流量架构图](/static/images/cloudflare-saas-accel/architecture-flow.png)
 
-## 配置顺序与两个省心的细节
+## 动手前先备齐四样东西
 
-正式操作前我把顺序排了一下，尽量压缩切换时的断网窗口。
+正式操作前确认手头有下面四项，中间就不会卡住。
 
-先去 Vercel 后台的域名设置里记下它分配给 `www.example.com` 的专属目标地址，形如 `<project-hash>.vercel-dns-017.com`。切记后面的每一步都不要删掉 Vercel 里的这条域名绑定，等 DNS 指向优选节点后，Vercel 后台会亮起红字提示配置无效，留着它，Vercel 才会继续认这个 Host 正常回源。
+1. 一个已经正常部署在 Vercel 上的网站，访问地址是 `www.example.com`。
+2. 主域名 `example.com`，权威 DNS 托管在 Cloudflare 上。
+3. 第二个同样托管在 Cloudflare 上的域名 `saas-origin.example`，并且已经激活 Cloudflare for SaaS。免费账户自带 100 个自定义主机名额度，激活时只需绑定信用卡或 PayPal 做零元验证，不会扣费。
+4. 一个阿里云账号，用来开通免费的云解析 DNS。之所以选阿里云而不选腾讯云 DNSPod 免费版，是因为 DNSPod 免费版不支持子域独立托管，非得迁走整个根域不可；阿里云免费版可以直接单独托管 `www.example.com`，自带默认、电信、联通、移动和境外线路。
 
-接着在壳域名 `saas-origin.example` 的 Cloudflare 后台完成三件事。
+## 第一步，在 Vercel 记下源站 CNAME
 
-1. 添加一条开启小黄云代理的 CNAME 记录，名称填 `blog-origin`，目标填刚才抄下来的 Vercel 专属 CNAME。
-2. 检查这个区域的 SSL 加密模式，设成 `Full` 或 `Full (Strict)`，千万不要用 `Flexible`，否则 Vercel 的强制 HTTPS 跳转会和它撞成重定向死循环。
-3. 打开自定义主机名页面，把回退源设成 `blog-origin.saas-origin.example`，等状态变成有效，再添加 `www.example.com`，证书验证方法选 TXT。页面最下方还会给出一串 DCV 委派目标，把它记下来，后面配到阿里云就能顺便解决 90 天自动续签。
+操作位置在 **Vercel 后台**。
 
-| 记录位置        | 主机记录              | 类型  | 解析线路 | 记录值                                             |
-| --------------- | --------------------- | ----- | -------- | -------------------------------------------------- |
-| 阿里云子域      | `_cf-custom-hostname` | TXT   | 默认     | `<your-hostname-token>`                            |
-| 阿里云子域      | `_acme-challenge`     | CNAME | 默认     | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
-| 阿里云子域      | `@`                   | CNAME | 境外     | `blog-origin.saas-origin.example`                  |
-| 阿里云子域      | `@`                   | CNAME | 默认     | `saas.sin.fan`                                     |
-| 主域 Cloudflare | `www`                 | NS    | 全局     | `ns1.alidns.com` 与 `ns2.alidns.com`               |
+进入项目的 Domains 设置页面，找到 `www.example.com`，抄下 Vercel 分配给它的专属目标地址，格式类似 `<project-hash>.vercel-dns-017.com`。
 
-因为还希望 Vercel 那边的源站证书每隔 90 天也能顺利自动续签，我在 `saas-origin.example` 的 WAF 自定义规则里补了一条跳过规则，路径前缀匹配 `/.well-known/acme-challenge/` 时跳过所有托管规则、速率限制和 Bot 拦截，并且把条件严格限定在 `http.host eq "www.example.com"`，避免波及壳域名自己的业务。
+后面所有步骤做完以后，Vercel 后台里 `www.example.com` 会亮起红字提示配置无效，这是正常现象，**千万不要删掉这条域名绑定**。留着它，Vercel 才会继续认这个 Host 并正常响应回源请求。
 
-## 第一个坑，证书被 Vercel 自己的 CAA 拦住
+## 第二步，给主域提前加上 CAA 放行
 
-刚把自定义主机名加进去，页面就挂出一行红字，提示 CAA 记录阻止签发，要求放行 `ssl.com`。
+操作位置在 **主域 `example.com` 的 Cloudflare 后台**。
 
-我先在主域 `example.com` 补了一条 `0 issue "ssl.com"` 的 CAA 记录，刷新以后主机名状态很快变绿了，证书状态依然卡在待验证错误。用 `dig` 顺着 `www.example.com` 往下一层查，看到 Vercel 的目标域名自己也带了四条 CAA。
+打开 DNS 记录列表，提前新增一条记录，允许 Cloudflare SaaS 背后使用的 `ssl.com` 签发证书。
+
+- 记录类型选 `CAA`
+- 名称填 `@`
+- 标记（Flags）填 `0`，标签（Tag）选 `issue`，CA 域名填 `ssl.com`（完整值即 `0 issue "ssl.com"`）
+- 代理状态保持仅 DNS
+
+如果原本有裸域 `@` 指向 Vercel 的 A 记录（用来把 `example.com` 308 跳转到 `www.example.com`），原样留着就行，不要动它。
+
+## 第三步，在壳域名开通 Cloudflare for SaaS
+
+操作位置在 **壳域 `saas-origin.example` 的 Cloudflare 后台**。依次完成下面四件事。
+
+1. 打开 DNS 记录页面，新建一条 CNAME 记录。名称填 `blog-origin`，目标填第一步抄下来的 Vercel 专属地址 `<project-hash>.vercel-dns-017.com`，**小黄云代理必须开启**。
+2. 打开 SSL/TLS 概览页面，把加密模式设成 `Full (Strict)` 或 `Full`。切记不要选 `Flexible`，否则 Vercel 的强制 HTTPS 跳转会和它撞成重定向死循环。
+3. 打开 SSL/TLS 下面的 Custom Hostnames（自定义主机名）页面，把回退源（Fallback Origin）设成 `blog-origin.saas-origin.example`，等状态变成有效（Active）。
+4. 点击添加自定义主机名，主机名填 `www.example.com`，最低 TLS 版本选 `TLS 1.2`，证书验证方法选 `TXT`。提交以后页面会给出两组值，先抄下来留给下一步用。一组是主机记录 `_cf-custom-hostname` 的 TXT 验证串，另一组是页面最下方 DCV 委派提供的 `_acme-challenge` CNAME 目标，形如 `www.example.com.<your-dcv-id>.dcv.cloudflare.com`。配上这条 DCV 记录，后续 90 天证书就能自动续签。
+
+## 第四步，在阿里云配好分流并切换 NS 委派
+
+这一步先在 **阿里云云解析 DNS** 操作，最后回到 **主域 `example.com` 的 Cloudflare** 切流量。
+
+打开阿里云云解析 DNS，选择添加独立子域托管，输入 `www.example.com`。此时阿里云会弹出一项归属权验证，要求你在主域中添加一条 `alidnscheck` 的 TXT 记录。先回主域 Cloudflare 的 DNS 页面填好那条 TXT 记录，回到阿里云点验证通过，就能进入 `www.example.com` 的解析列表了。
+
+进入列表后，一次把下面前四行记录全部配完。
+
+| 操作后台        | 主机记录              | 类型  | 解析线路 | 记录值                                             | TTL     |
+| --------------- | --------------------- | ----- | -------- | -------------------------------------------------- | ------- |
+| 阿里云子域      | `_cf-custom-hostname` | TXT   | 默认     | `<your-hostname-token>`                            | 10 分钟 |
+| 阿里云子域      | `_acme-challenge`     | CNAME | 默认     | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` | 10 分钟 |
+| 阿里云子域      | `@`                   | CNAME | 境外     | `blog-origin.saas-origin.example`                  | 10 分钟 |
+| 阿里云子域      | `@`                   | CNAME | 默认     | `saas.sin.fan`                                     | 10 分钟 |
+| 阿里云子域      | `@`                   | CNAME | 中国联通 | `blog.cloudflare.182682.xyz`                       | 10 分钟 |
+| 主域 Cloudflare | `www`                 | NS    | 全局     | `ns1.alidns.com` 与 `ns2.alidns.com`               | 自动    |
+
+上表最后一行中国联通单独分流的由来会在第六步详说，这里先一并放进去省得读者回头再补。
+
+四条阿里云记录配齐后，回到 **主域 `example.com` 的 Cloudflare DNS**，删掉原来指向 Vercel 的 `www` CNAME 记录，改加两条仅 DNS 的 `NS` 记录，名称都填 `www`，记录值分别填 `ns1.alidns.com` 和 `ns2.alidns.com`。
+
+很多人会在这时遇到一个奇怪报错。只要 `www` 还 CNAME 指着 Vercel，Cloudflare 签发证书就会提示 CAA 记录阻止签发，即使主域已经按第二步放行了 `ssl.com` 也照样卡住。用下面这条命令往下一层查，就能看到原因。
 
 ```bash
 dig CAA www.example.com +short
@@ -72,67 +106,102 @@ dig CAA www.example.com +short
 # 0 issue "globalsign.com"
 ```
 
-按照 DNS 规范，解析 CNAME 时会沿着目标域名继续查 CAA。只要 `www` 还 CNAME 指着 Vercel，SSL.com 就会撞上 Vercel 那四条不含 `ssl.com` 的 CAA 策略。
+按 DNS 规范，解析 CNAME 时会顺着目标域名继续检查 CAA。Vercel 自己那四条记录里没有 `ssl.com`，就会直接把签发拦下来。把旧 `www` CNAME 删掉换成阿里云 NS 以后，这层继承就断开了，我当时等了两分钟，Cloudflare 的自定义主机名和证书就双双变成了有效状态。如果追求完全零秒切换，也可以在删旧 CNAME 前先把 `www` 临时改成不代理的 A 记录指向 Vercel 通用 IP，等证书变绿再切 NS。
 
-想彻底零秒切换，可以在删掉旧 CNAME 前先把 `www` 临时改成一条不代理的 A 记录指向 Vercel 通用 IP，断开对 Vercel CAA 的继承，等证书变绿再切 NS。我当时图快，直接把原有 `www` 记录删掉，换成了阿里云的两条 NS 记录。大概等了两分钟，Cloudflare 找不到 Vercel 的 CAA 了，证书很快签出并变成双有效。顺手点开编辑把最低 TLS 版本从 1.0 调到 1.2，整个自定义主机名部分就算收工了。
+## 第五步，配边缘缓存、防 RSC 串缓存与续签放行
 
-## 第二个坑，缓存规则顺序反了会把 RSC 串进去
+操作位置仍在 **壳域 `saas-origin.example` 的 Cloudflare 后台**。这一步所有规则都严格限定了 `http.host eq "www.example.com"`，不会影响壳域名自己托管的任何站点或邮箱业务。
 
-配置走通以后我绕开本机代理直接测了一次 `/zh`，结果有点出乎意料。虽然确实走上了东京的 Cloudflare 优选节点，首字节耗时还是高达 2.70 秒，响应头里的 `cf-cache-status` 显示为 `DYNAMIC`，`x-vercel-id` 一路从东京跳去了美东机房。光靠优选网络本身，每次打开页面依然要跨太平洋回源取一次 HTML。
+刚切完流量时我直接测了一遍 `/zh`，虽然已经走上了东京的优选节点，首字节耗时还是高达 2.70 秒，响应头里的 `cf-cache-status` 是 `DYNAMIC`，`x-vercel-id` 一路从东京跳去了美东机房。光靠优选网络本身，每次打开页面仍然要跨太平洋回源取一次 HTML。
 
-要在边缘节点直接吐出页面，就必须在 `saas-origin.example` 上配 Cache Rules。对 Next.js App Router 站点来说，这里藏着一个很要命的坑。站内点击链接切换路由时，前端会向同一个 URL 发出带着 `RSC: 1` 请求头的数据请求，返回的是 `text/x-component` 载荷。如果把页面路径直接强行缓存下来，免费版 Cache Rules 又不会按 `Vary: RSC` 拆分缓存键，就可能把 RSC 数据塞给普通浏览器刷新，或者把整段 HTML 塞给客户端路由。
+要在边缘节点直接返回 HTML，得顺手避开 Next.js App Router 的一个坑。站内点击链接切换页面时，前端会向同一个 URL 发出带着 `RSC: 1` 请求头的数据请求，返回 `text/x-component` 载荷。免费版 Cache Rules 不会按 `Vary: RSC` 拆分缓存键，也没法直接读取请求头，如果直接把 `/zh` 或 `/en` 强行缓存，普通刷新和客户端路由数据就会混在一起。
 
-我按直觉建了三条 Cache Rules，从上到下分别是绕过证书续签、绕过带 `_rsc=` 的请求、对 `/zh` 和 `/en` 以及静态资源强制缓存 30 分钟；又去转换规则里建了一条 URL Rewrite，把请求头含 `rsc` 但 URL 里没有 `_rsc=` 的请求重写成 `_rsc=1`。在免费版里，Cache Rules 不能直接读请求头，靠这条 URL Rewrite 曲线接住它。
+解决办法是先用转换规则把带 `RSC: 1` 的请求改写加上 `_rsc=1` 查询参数，再靠缓存规则放行所有带 `_rsc=` 的请求。
 
-配完我习惯性地连测了两次 `?_rsc=verify123` 和 `-H "RSC: 1"`，差点当场翻车。第二次请求返回的 `cf-cache-status` 全是 `HIT`。
+### 1. 添加 URL 重写规则
 
-立刻把第三条缓存规则禁用，查了官方文档才明白自己记反了顺序。WAF 防火墙命中第一条就会停下，Cloudflare Cache Rules 刚好反过来。在同一阶段里，它会把所有命中的规则顺序跑完，排在后面的规则直接覆盖前面的设置。把强制缓存放在第三条，恰好把前面两条绕过规则全盖过去了。
+进入 **规则 → 转换规则 → 重写 URL**，新建一条规则，命名 `blog-rsc-header-rewrite`。切到纯文本表达式编辑器后填入下面表达式，路径选保留，查询选静态并填入 `_rsc=1`。
+
+```text
+(http.host eq "www.example.com" and has_key(http.request.headers, "rsc") and not (http.request.uri.query contains "_rsc="))
+```
+
+### 2. 添加三条 Cache Rules（顺序绝对不能反）
+
+进入 **缓存 → Cache Rules**，新建下面三条规则。**务必使用纯文本编辑器保存，漏掉最外层括号或者点了可视化生成器，表达式都会报错或被丢弃。**
+
+这里有一个最容易翻车的规则机制。WAF 防火墙命中第一条就会停下，Cloudflare Cache Rules 刚好反过来。在同一阶段里，它会按顺序跑完所有命中的规则，**排在后面的规则直接覆盖前面的设置**。我第一次配反了顺序，把强制缓存放在第三条，结果连测两次 `?_rsc=verify123` 和 `-H "RSC: 1"` 返回的都是 `HIT`，差点当场翻车。
 
 ![Cloudflare Cache Rules 错误顺序与正确顺序对比图](/static/images/cloudflare-saas-accel/cache-rules-order.png)
 
-把顺序倒过来，并且给第一条缓存规则加上排除 `_rsc=` 和完整外层括号后，三条规则重新生效。注意表达式里千万别漏掉最外层括号，也要避开可视化生成器，直接在纯文本编辑器里保存。
+正确顺序必须严格从上到下排列，强制缓存排第 1 条，两条绕过规则排在第 2 和第 3 条。
 
 ```text
-# 规则 1（排在最前），符合缓存条件，忽略源站 Cache-Control，边缘 TTL 设 30 分钟
-(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
+# 规则 1，名称 blog-edge-cache，必须排第 1 条
+# 动作设为符合缓存条件，边缘 TTL 选忽略缓存控制标头并使用 30 分钟
+(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/de") or starts_with(http.request.uri.path, "/ja") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
 
-# 规则 2（覆盖规则 1），绕过缓存
+# 规则 2，名称 blog-rsc-bypass，排第 2 条覆盖规则 1
+# 动作设为绕过缓存
 (http.host eq "www.example.com" and http.request.uri.query contains "_rsc=")
 
-# 规则 3（覆盖规则 1），绕过缓存，配合 WAF 放行 Vercel 续签
+# 规则 3，名称 blog-acme-bypass，排第 3 条覆盖规则 1
+# 动作设为绕过缓存，配合 WAF 放行 Vercel 源站续签
 (http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
 ```
 
-这里刻意没有把根路径 `/` 写进规则 1。博客的中间件会根据浏览器语言把 `/` 做 307 跳转到 `/zh` 或 `/en`，如果把跳转结果也缓存了，英文访客就会被一起送去中文首页。
+如果你的站点只有中文或英文，按需删掉表达式里多余的语言前缀即可。千万不要把根路径 `/` 加进规则 1，因为 Next.js 中间件需要根据浏览器语言把 `/` 做 307 跳转到对应语言首页，缓存住以后所有访客都会被送去同一种语言。
 
-顺序改对并且用自定义清除按 URL 删掉刚才两条测试缓存以后，再次实测 `/zh` 第二次命中了 `HIT`，TTFB 从 2.70 秒掉到了 0.50 秒；带着 `?_rsc=verify123` 或 `RSC: 1` 请求头连测两次，返回全部变成 `DYNAMIC`，根路径 `/` 也维持着 307 与 `DYNAMIC`。
+### 3. 添加 WAF 跳过规则
 
-## 选优选域名和全国三网拨测
+进入 **安全性 → 安全规则（WAF 自定义规则）**，新建一条规则，命名 `blog-acme-skip`，填入下面表达式，操作选 **跳过**，把列表里的所有剩余自定义规则、速率限制、托管规则、Super Bot Fight、用户代理阻止、浏览器完整性检查和安全级别全部勾上。这样 Vercel 源站每隔 90 天通过 HTTP 校验续签证书时，就不会被 Cloudflare 拦在门外。
 
-公开的优选 CNAME 网上有很多，挑之前不能只抄博客里的旧名单。我绕开本机代理对 7 个常见优选 CNAME 各连测了三次 `/zh`，差距比想象中大很多。
+```text
+(http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
+```
 
-`bestcf.top` 和 `cdn.2020111.xyz` 解析出的 IP 当天直接连不通；`cf.zhetengsha.eu.org` 已经没有解析记录；`cf.090227.xyz` 绕去了法兰克福；`blog.cloudflare.182682.xyz` 落到新加坡，命中缓存后耗时 0.83 到 1.53 秒；只有 `saas.sin.fan` 稳定落在东京 `NRT` 节点，3 次全绿 200，命中缓存后 TTFB 在 0.37 秒到 0.50 秒，偶尔有一次 1.04 秒的波动。
+## 第六步，终端验收与优选域名实测
 
-接着我把 `https://www.example.com/zh` 丢进 ITDOG 跑了一轮全国 335 个监测点拨测，马上又看出了另一个问题。整张地图虽然绿了一大片，但平均耗时被拉到了 2.83 秒。拆开运营商看数据，电信最快 0.343 秒、平均 1.076 秒，移动最快 0.432 秒、平均 1.511 秒，唯独中国联通平均耗时达到 6.871 秒，22 个失败和 10 秒以上的慢节点几乎全出在联通家宽上。
-
-![国内直连缓存前后耗时与全国三网拨测对比图](/static/images/cloudflare-saas-accel/benchmark-summary.png)
-
-点进联通明细一查就清楚了，`saas.sin.fan` 给联通分配的 `172.64.152.5` 和 `172.64.156.171` 两个节点 TCP 建连只要 0.2 秒左右，一到下载就卡满 8 到 10 秒。电信和移动本身很快，没必要为了联通换掉默认线路。在阿里云 DNS 里保持电信和移动继续走默认的 `saas.sin.fan`，另外单独加一条中国联通线路的 `@` 记录指向 `blog.cloudflare.182682.xyz`，就能把坏节点拆开处理。
-
-## 验收命令和日常维护
-
-如果在本地开着代理软件，尤其是兜底规则默认走代理的环境，直接在浏览器打开博客往往走的是海外节点，测不出大陆直连的真实情况。平时我习惯在终端里带 `--noproxy '*'` 验证解析和缓存状态。
+如果电脑开着代理软件，直接在浏览器里打开博客通常走的是海外节点，测不出大陆直连的真实情况。打开终端，带上 `--noproxy '*'` 按顺序跑完下面几条命令。
 
 ```bash
-# 分别核对国内阿里 DNS 与海外 DoH 分流结果
+# 1. 分别核对国内阿里 DNS 与海外 DoH 是否分流成功
 dig @223.5.5.5 www.example.com +short
 curl -sS -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=www.example.com&type=A"
 
-# 替换成 dig 出的优选 IP，依次检查命中缓存、RSC 绕过和根路径 307
+# 2. 把下面的 172.64.229.66 换成上面 dig 出的国内优选 IP
+#    第一条命令连跑两次，验收边缘缓存命中
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/zh
+
+# 3. 验收 RSC 请求与根路径均绕过缓存（各连跑两次）
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 "https://www.example.com/zh?_rsc=verify123"
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 -H "RSC: 1" https://www.example.com/zh
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/
 ```
 
-日常发新文章以后，旧页面最多 30 分钟会自动过期更新。如果想发完立刻让国内访客看到最新内容，去壳域名 `saas-origin.example` 的缓存配置里用自定义清除，按文章完整 URL 精准删掉那一条即可，不要点清除所有内容，免得把壳域名自己托管的站点缓存一起刷掉。
+逐条对照下面的通过标准。
+
+- 国内阿里 `dig` 返回优选 IP，海外 DoH 返回 Cloudflare 官方 Anycast IP，两组地址不重合即说明分流生效。
+- 请求 `/zh` 第 1 次返回 `cf-cache-status: MISS`，第 2 次变成 `HIT`，我的实测里 TTFB 从 2.70 秒直接降到了 0.50 秒（如果改过规则测出了脏缓存，先用自定义清除删掉测试 URL 再重测）。
+- 带着 `?_rsc=verify123` 和 `-H "RSC: 1"` 连测两次，响应头都必须保持 `cf-cache-status: DYNAMIC`，且后者返回 `content-type: text/x-component`。
+- 请求根路径 `/` 必须保持 `HTTP/2 307` 与 `cf-cache-status: DYNAMIC`。
+
+验收通过后，再顺手核对一次优选域名本身。公开的优选 CNAME 名单失效很快，不要照抄老教程。2026 年 12 月 15 日我绕开代理对 7 个常见优选 CNAME 各连测了三次 `/zh`，`bestcf.top` 和 `cdn.2020111.xyz` 解析出的 IP 当天直接连不通，`cf.zhetengsha.eu.org` 已经没有解析记录，`cf.090227.xyz` 绕去了法兰克福，`blog.cloudflare.182682.xyz` 落到新加坡，命中缓存后耗时 0.83 到 1.53 秒，只有 `saas.sin.fan` 稳定落在东京 `NRT` 节点，三次全绿 200，命中缓存后 TTFB 在 0.37 秒到 0.50 秒，偶尔有一次 1.04 秒波动。
+
+接着我用 ITDOG 跑了一轮全国 335 个监测点拨测，又发现一个运营商差异。整张地图虽然绿了一大片，平均耗时却被拉到了 2.83 秒。拆开看电信最快 0.343 秒、平均 1.076 秒，移动最快 0.432 秒、平均 1.511 秒，唯独中国联通平均耗时高达 6.871 秒，22 个失败和 10 秒以上的慢节点几乎全出在联通家宽上。
+
+![国内直连缓存前后耗时与全国三网拨测对比图](/static/images/cloudflare-saas-accel/benchmark-summary.png)
+
+点开联通明细，`saas.sin.fan` 分配给联通的 `172.64.152.5` 和 `172.64.156.171` 两个节点 TCP 建连只要 0.2 秒左右，一到下载就卡满 8 到 10 秒。这就是第四步表里为什么要单独留一行中国联通线路指向 `blog.cloudflare.182682.xyz`，把慢节点拆开处理以后，电信和移动照旧走更快的东京节点。
+
+## 日常维护与几条别踩的红线
+
+平时发新文章后，旧页面最多 30 分钟会自动过期更新。想让大陆访客立刻看到新内容，去壳域 `saas-origin.example` 的缓存配置里使用自定义清除，按文章完整 URL 精准删除即可，**千万不要点清除所有内容**，否则会把壳域名自己的站点缓存一起刷掉。
+
+另外有五处配置属于保命红线，后续清理记录时记得绕开。
+
+1. 主域 `example.com` 下的 `CAA 0 issue "ssl.com"` 记录不能删，否则影响 Cloudflare 证书签发。
+2. Vercel 后台里亮红字的 `www.example.com` 域名绑定不能删，删了 Vercel 会直接拒绝回源。
+3. 壳域 `saas-origin.example` 里的 `blog-origin` 记录和 `/.well-known/acme-challenge/` 绕过及 WAF 放行规则不能删。
+4. 缓存规则顺序不能调换，始终让 `blog-edge-cache` 排第 1 条、绕过规则跟在后面，且绝不把根路径 `/` 加进缓存。
+5. 阿里云 DNS 免费版最小 TTL 是 10 分钟，而且没有海外权威解析节点，海外访客在缓存过期后的首次 DNS 查询会多几十到一百多毫秒，属于免费版正常代价；日后换优选节点只需改阿里云 `@` 对应线路的记录值即可。

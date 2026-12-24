@@ -1,9 +1,9 @@
 ---
 title: >-
-  Ohne Kauf der Enterprise-Version: Cloudflare „Preferred“ für den Vercel-Blog
+  Ohne Enterprise-Tarif: Cloudflare-Preferred-Routing für den Vercel-Blog
   einrichten
 date: '2026-12-15'
-lastmod: '2026-12-15'
+lastmod: '2026-12-24'
 tags:
   - Cloudflare
   - Vercel
@@ -14,69 +14,99 @@ draft: false
 images:
   - /static/images/cloudflare-saas-accel/cover.png
 summary: >-
-  Hier wird der gesamte Prozess der Integration des Next.js-Blogs auf Vercel mit
-  dem kostenlosen „Cloudflare for SaaS“-Tarif und der Subdomain-Umleitung von
-  Alibaba Cloud dokumentiert, einschließlich CAA-Blockierung, Reihenfolge der
-  Cache-Regelüberschreibungen, RSC-Cache-Vermeidung und Fehlerbehebung bei der
-  separaten Umleitung für China Unicom.
+  Schritt-für-Schritt-Anleitung für Next.js-Blogs auf Vercel mit kostenlosem
+  Cloudflare for SaaS und Alibaba Cloud Subdomain-Split-DNS – inklusive
+  kopierbarer Regeln, Prüfbefehlen und Stolperfallen.
 tldr: >-
-  Behalten Sie den Vercel-Ursprungsserver bei, nutzen Sie die zweite
-  Cloudflare-Domain für den kostenlosen SaaS-Dienst, delegieren Sie die
-  Blog-Subdomains über NS an Alibaba Cloud DNS, um den Datenverkehr ins In- und
-  Ausland zu verteilen, und ordnen Sie die Edge-Cache-Regeln vor den
-  Umgehungsregeln an. So können Sie die Ladezeit auf dem Festland ohne
-  monatliche Kosten auf unter eine halbe Sekunde senken.
-sourceHash: 89b063af2a9672217b6fa50c5ec0b802ec2aa4a272dbc214228b0b7f84954404
-translatedAt: '2026-12-15T03:20:25.637Z'
+  Vercel-Ursprungsserver behalten, kostenloses Cloudflare for SaaS über eine
+  zweite Domain hosten, die Blog-Subdomain an Alibaba Cloud DNS delegieren und
+  Edge-Caching vor die Bypass-Regeln setzen – unter 0,5 s TTFB aus China ohne
+  Monatskosten.
+sourceHash: aa289b6de826c10351191c540db2b30c6a40cfdd6c72e6e7ad144c9f48e25b90
+translatedAt: '2026-12-24T10:15:00.000Z'
 ---
 
-Mein Blog wird seit jeher bei Vercel gehostet. Der Zugriff aus dem Ausland läuft sehr stabil, doch bei einer direkten Verbindung vom chinesischen Festland aus ist es oft etwas träge. Früher habe ich aus Bequemlichkeit nichts daran geändert, bis ich kürzlich beschloss, die Verzögerung beim Zugriff aus China zu verringern, ohne dafür den Cloudflare-Enterprise-Tarif zu kaufen, um benutzerdefinierte Regeln für den Rückzugriff auf den Ursprungsserver festzulegen.
+Mein Blog läuft schon lange auf Vercel. Aus dem Ausland ist die Erreichbarkeit stabil, aus Festlandchina dauert der direkte Aufruf jedoch oft mehrere Sekunden. Mit der folgenden Einrichtung bleibt Ihr Blog-Code unverändert, ein Umzug weg von Vercel entfällt, die monatlichen Kosten bleiben bei null und die Time to First Byte (TTFB) sinkt bei Cache-Treffern aus China von 2,70 s auf rund 0,50 s.
 
-Bevor ich loslegte, habe ich mir das Repository noch einmal angesehen und festgestellt, dass sich dieses Problem nicht durch eine vollständige Migration lösen lässt. Meine Website läuft auf Next.js 15. Die Middleware verwaltet die Spracherkennung `next-intl`, 308-Weiterleitungen für alte Links und Umleitungen für eingestellte Projekte. Die Konfiguration umfasst außerdem Sicherheits-Header für die gesamte Website, `next/image` AVIF-Transkodierung und dynamische OpenGraph-Karten. Bei einer Umstellung auf einen rein statischen Export würden diese Funktionen direkt verloren gehen; würde man sie zwangsweise in Cloudflare Workers unterbringen, würde die Paketgröße leicht an die 3-MiB-Obergrenze der kostenlosen Version stoßen, und letztendlich müsste man monatlich dafür bezahlen.
+Vorab habe ich geprüft, ob sich eine Komplettmigration zu Cloudflare lohnt, und diese Idee rasch verworfen. Die Seite nutzt Next.js 15 mit Middleware für `next-intl`-Spracherkennung, alte 308-Weiterleitungen und Umleitungen entfernter Projekte sowie Sicherheitsheader, `next/image`-AVIF-Konvertierung und dynamische OG-Bilder. Ein rein statischer Export verliert all diese Funktionen, und das Bundling für Cloudflare Workers stößt leicht an das 3-MiB-Limit des kostenlosen Tarifs.
 
-Die letztendlich gewählte Lösung erforderte weder eine Änderung am Blog-Code noch eine Migration der Hauptdomain; es wurden lediglich eine ungenutzte Domain und die kostenlose DNS-Version von Alibaba Cloud verwendet.
+Zur Anonymisierung steht `example.com` für die Hauptdomain, `www.example.com` für die Blog-Adresse und `saas-origin.example` für die zweite Domain mit Cloudflare for SaaS. Verifizierungstokens und individuelle CNAMEs wurden ebenfalls ersetzt. Alle Messwerte stammen vom 15. Dezember 2026.
 
-Aus Datenschutzgründen wird die Hauptdomain des Blogs im folgenden Text einheitlich als `www.example.com` bezeichnet, die zweite Domain, auf der das SaaS-Angebot gehostet wird, als `saas-origin.example`; alle Arten von Verifizierungsstrings und dedizierten CNAME-Einträgen wurden ebenfalls ersetzt. Die im Text angegebenen Zeitangaben und landesweiten Testwerte stammen aus praktischen Tests vom 15. Dezember 2026.
+## Das Prinzip in drei Sätzen
 
-## Zwei Domains plus Subdomain-Delegierung, ohne Änderung der Root-Domain und anderer Dienste
+Die Einrichtung nutzt vier Dashboards, um genau diese drei Schritte miteinander zu verbinden.
 
-Um die Cloudflare-Optimierung zu nutzen, ohne die Enterprise-Version zu erwerben, wird häufig die Funktion für benutzerdefinierte Hostnamen in „Cloudflare for SaaS“ verwendet. Dabei werden Anbindung und Auflösung voneinander getrennt: Die Edge-Knoten erkennen Ihre Domain anhand des benutzerdefinierten Hostnamens und leiten die Anfrage an die Quelle weiter, während die IP-Adresse, die tatsächlich an den Besucher zurückgegeben wird, durch die verteilte Auflösung des externen DNS bestimmt wird. Kostenlose Konten verfügen über ein Kontingent von 100 benutzerdefinierten Hostnamen. Zur Aktivierung muss lediglich eine Kreditkarte oder ein PayPal-Konto für eine Null-Yuan-Verifizierung verknüpft werden; es fallen keine Kosten an.
+Erstens liefert Alibaba Cloud DNS je nach Region und Anbieter unterschiedliche CNAME-Ziele für `www.example.com`. Besucher aus Festlandchina erhalten über `saas.sin.fan` einen optimierten Cloudflare-Knoten, internationale Besucher die regulären Cloudflare-Anycast-Knoten.
 
-Hier gibt es zwei unvermeidbare Einschränkungen. Cloudflare erlaubt es nicht, sich selbst als benutzerdefinierten Hostnamen innerhalb derselben Domainzone hinzuzufügen; daher muss eine zweite, bei Cloudflare gehostete Domain als „Hülle“ zur Verfügung stehen. Außerdem unterstützt die kostenlose Version von Cloudflare keine Traffic-Verteilung nach Inland/Ausland und nach den drei großen Netzbetreibern; die autoritative Auflösung der endgültig aufgerufenen Domain muss daher bei einem inländischen DNS-Anbieter erfolgen, der eine solche Traffic-Verteilung unterstützt.
+Zweitens sendet der Browser beim Verbinden den Header `Host: www.example.com`. Weil dieser Hostname in `saas-origin.example` als benutzerdefinierter Hostname in Cloudflare for SaaS hinterlegt ist, erkennt Cloudflare die Domain und wendet die zugehörigen Cache- und Origin-Regeln an.
 
-Unter der Root-Domain `example.com` befinden sich noch weitere selbst gehostete Subdomains und E-Mail-Authentifizierungs-Einträge. Eine vollständige Migration der gesamten Domain wäre zu aufwendig und auch nicht notwendig. Letztendlich habe ich nur den Blog-Einstieg `www.example.com` über NS-Einträge separat an die kostenlose Version von Alibaba Cloud DNS delegiert, während die Root-Domain und alle anderen Subdomains unverändert bei Cloudflare verblieben sind.
+Drittens wird HTML bei einem Cache-Treffer direkt vom Edge ausgeliefert; andernfalls ruft `blog-origin.saas-origin.example` den Inhalt vom Vercel-Ursprung ab.
 
-Nachdem ich mehrere kostenlose inländische DNS-Dienste verglichen hatte, fiel meine Wahl aus ganz praktischen Gründen auf Alibaba Cloud. Die kostenlose Version von Tencent Cloud DNSPod unterstützt keine eigenständige Verwaltung von Subdomains; man muss die gesamte Root-Domain dorthin migrieren, um sie nutzen zu können. Die kostenlose Version von Alibaba Cloud DNS hingegen erlaubt es, `www.example.com` direkt als eigenständigen Auflösungsbereich hinzuzufügen – es reicht eine einmalige TXT-Eigentumsüberprüfung, und es stehen standardmäßig Verbindungen über China Telecom, China Unicom, China Mobile sowie internationale Leitungen zur Verfügung. Zu beachten ist lediglich, dass die minimale TTL in der kostenlosen Version 10 Minuten beträgt und es keine autoritativen DNS-Knoten im Ausland gibt, sodass die erste DNS-Abfrage von Besuchern aus dem Ausland nach Ablauf des Caches eine Verzögerung von mehreren Dutzend bis über hundert Millisekunden mit sich bringt.
+Zwei Domains sind nötig, weil Cloudflare keine Domain in ihrer eigenen Zone als Custom Hostname zulässt. Außerdem unterstützt der kostenlose Cloudflare-Tarif kein Split-DNS nach In- und Ausland oder Netzbetreiber. Daher wird ausschließlich die Subdomain `www.example.com` per NS-Eintrag an Alibaba Cloud DNS Free delegiert; die Hauptdomain `example.com` und alle anderen Subdomains bleiben unverändert bei Cloudflare.
 
 ![Diagramm zur Traffic-Architektur mit zwei Domains und NS-Delegierung für Alibaba Cloud-Subdomains](/static/images/cloudflare-saas-accel/de/architecture-flow.png)
 
-## Reihenfolge der Konfiguration und zwei praktische Details
+## Voraussetzungen vor dem Start
 
-Vor dem eigentlichen Vorgang habe ich die Reihenfolge festgelegt, um das Zeitfenster ohne Internetverbindung während der Umstellung so kurz wie möglich zu halten.
+Halten Sie diese vier Punkte bereit, damit die Einrichtung ohne Unterbrechung durchläuft.
 
-Notieren Sie sich zunächst in den Domain-Einstellungen des Vercel-Backends die von Vercel für `www.example.com` zugewiesene dedizierte Zieladresse, die wie `<project-hash>.vercel-dns-017.com` aussieht. Achten Sie darauf, diese Domain-Zuordnung in Vercel bei keinem der folgenden Schritte zu löschen. Sobald das DNS auf den bevorzugten Knoten verweist, wird im Vercel-Backend ein roter Hinweis angezeigt, dass die Konfiguration ungültig ist. Lassen Sie die Zuordnung bestehen, damit Vercel diesen Host weiterhin als gültig erkennt und den Datenverkehr ordnungsgemäß an die Quelle weiterleitet.
+1. Eine laufende Website auf Vercel unter `www.example.com`.
+2. Die Hauptdomain `example.com` mit autoritativem DNS bei Cloudflare.
+3. Eine zweite Domain `saas-origin.example` ebenfalls bei Cloudflare, mit aktiviertem Cloudflare for SaaS. Der kostenlose Tarif umfasst 100 benutzerdefinierte Hostnamen; zur Aktivierung genügt eine Null-Euro-Prüfung per Kreditkarte oder PayPal ohne Abbuchung.
+4. Ein Alibaba-Cloud-Konto für das kostenlose Cloud DNS. Im Vergleich zu Tencent Cloud DNSPod Free erlaubt Alibaba Cloud das eigenständige Hosten einer einzelnen Subdomain ohne Umzug der Hauptdomain und bietet standardmäßig Routen für Standard, China Telecom, China Unicom, China Mobile und Ausland.
 
-Führen Sie anschließend im Cloudflare-Dashboard für die Shell-Domain `saas-origin.example` drei Schritte durch.
+## Schritt 1: Origin-CNAME bei Vercel notieren
 
-1. Fügen Sie einen CNAME-Eintrag hinzu, um den Cloudflare-Proxy zu aktivieren. Geben Sie als Namen `blog-origin` ein und als Ziel den soeben notierten exklusiven CNAME von Vercel.
-2. Überprüfen Sie den SSL-Verschlüsselungsmodus für diese Zone und stellen Sie ihn auf `Full` oder `Full (Strict)` ein. Verwenden Sie auf keinen Fall `Flexible`, da sonst die von Vercel erzwungene HTTPS-Weiterleitung mit diesem Eintrag in eine Endlosschleife gerät.
-3. Öffnen Sie die Seite für benutzerdefinierte Hostnamen, legen Sie die Fallback-Quelle auf `blog-origin.saas-origin.example` fest und fügen Sie erst dann `www.example.com` hinzu, sobald der Status auf „Gültig“ wechselt. Wählen Sie als Zertifikatsüberprüfungsmethode „TXT“. Ganz unten auf der Seite wird eine Reihe von DCV-Delegationszielen angezeigt. Notieren Sie sich diese, damit Sie später bei der Konfiguration in Alibaba Cloud gleichzeitig die automatische Verlängerung nach 90 Tagen einrichten können.
+Arbeitsort: **Vercel-Dashboard**.
 
-| Speicherort             | Host-Eintrag          | Typ   | Auflösungsweg | Eintragswert                                       |
-| ----------------------- | --------------------- | ----- | ------------- | -------------------------------------------------- |
-| Alibaba Cloud-Subdomain | `_cf-custom-hostname` | TXT   | Standard      | `<your-hostname-token>`                            |
-| Alibaba Cloud-Subdomain | `_acme-challenge`     | CNAME | Standard      | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
-| Alibaba Cloud-Subdomain | `@`                   | CNAME | Ausland       | `blog-origin.saas-origin.example`                  |
-| Alibaba Cloud-Subdomain | `@`                   | CNAME | Standard      | `saas.sin.fan`                                     |
-| Hauptdomain Cloudflare  | `www`                 | NS    | Global        | `ns1.alidns.com` und `ns2.alidns.com`              |
+Öffnen Sie die Domains-Einstellungen Ihres Projekts, suchen Sie `www.example.com` und notieren Sie den von Vercel zugewiesenen Ziel-CNAME im Format `<project-hash>.vercel-dns-017.com`.
 
-Da ich weiterhin möchte, dass das Ursprungszertifikat bei Vercel alle 90 Tage reibungslos automatisch verlängert wird,habe ich in den benutzerdefinierten WAF-Regeln unter `saas-origin.example` eine Überspringregel hinzugefügt: Wenn der Pfadpräfix mit `/.well-known/acme-challenge/` übereinstimmt, werden alle Hosting-Regeln, Ratenbegrenzungen und Bot-Blockierungen übersprungen. Dabei habe ich die Bedingung streng auf `http.host eq "www.example.com"` beschränkt, um zu vermeiden, dass der eigene Betrieb der Shell-Domain davon betroffen ist.
+Nach den späteren Schritten markiert Vercel `www.example.com` rot als ungültige Konfiguration. Das ist normal – **löschen Sie diese Domainbindung bei Vercel auf keinen Fall**, sonst lehnt Vercel die Origin-Anfragen für diesen `Host` ab.
 
-## Erste Hürde: Das Zertifikat wurde durch Vercels eigenen CAA-Eintrag blockiert
+## Schritt 2: `ssl.com` per CAA auf der Hauptdomain freigeben
 
-Kaum hatte ich den benutzerdefinierten Hostnamen hinzugefügt, erschien auf der Seite eine rote Meldung, die darauf hinwies, dass der CAA-Eintrag die Ausstellung blockiere, und forderte, `ssl.com` freizugeben.
+Arbeitsort: **Cloudflare-Dashboard der Hauptdomain `example.com`**.
 
-Zunächst habe ich auf der Hauptdomain `example.com` einen CAA-Eintrag `0 issue "ssl.com"` hinzugefügt. Nach dem Aktualisieren wurde der Status des Hostnamens schnell grün, doch der Zertifikatsstatus blieb weiterhin im Fehlerzustand „Wartet auf Überprüfung“ hängen. Mit `dig` habe ich über `www.example.com` eine Ebene tiefer nachgeschaut und festgestellt, dass die Ziel-Domain von Vercel selbst vier CAA-Einträge enthält.
+Legen Sie vorab einen DNS-Eintrag an, damit die von Cloudflare for SaaS genutzte Zertifizierungsstelle `ssl.com` Zertifikate ausstellen darf.
+
+- Typ: `CAA`
+- Name: `@`
+- Flags: `0`, Tag: `issue`, CA-Domain: `ssl.com` (`0 issue "ssl.com"`)
+- Proxy-Status: Nur DNS
+
+Falls ein A-Eintrag für `@` auf Vercel zeigt (für die 308-Weiterleitung von `example.com` auf `www.example.com`), lassen Sie ihn unverändert.
+
+## Schritt 3: Cloudflare for SaaS auf der Shell-Domain einrichten
+
+Arbeitsort: **Cloudflare-Dashboard der Shell-Domain `saas-origin.example`**. Erledigen Sie diese vier Punkte der Reihe nach.
+
+1. Legen Sie im DNS einen CNAME-Eintrag namens `blog-origin` mit dem Ziel `<project-hash>.vercel-dns-017.com` aus Schritt 1 an. **Der Proxy (orange Wolke) muss aktiviert sein.**
+2. Setzen Sie unter SSL/TLS den Verschlüsselungsmodus auf `Full (Strict)` oder `Full`. Verwenden Sie niemals `Flexible`, da Vercels HTTPS-Erzwingung sonst eine Weiterleitungsschleife auslöst.
+3. Öffnen Sie **SSL/TLS → Custom Hostnames**, tragen Sie `blog-origin.saas-origin.example` als Fallback Origin ein und warten Sie auf den Status Active.
+4. Fügen Sie `www.example.com` als Custom Hostname hinzu, wählen Sie Minimum TLS Version `TLS 1.2` und Validierungsmethode `TXT`. Notieren Sie anschließend den TXT-Wert für `_cf-custom-hostname` sowie das DCV-Delegierungsziel für `_acme-challenge` unten auf der Seite (`www.example.com.<your-dcv-id>.dcv.cloudflare.com`) für automatische 90-Tage-Verlängerungen.
+
+## Schritt 4: Split-DNS bei Alibaba Cloud pflegen und NS delegieren
+
+Beginnen Sie bei **Alibaba Cloud DNS** und schließen Sie die Umschaltung im **Cloudflare-DNS von `example.com`** ab.
+
+Fügen Sie in Alibaba Cloud DNS die eigenständige Subdomain-Zone `www.example.com` hinzu. Zur Eigentumsprüfung fordert Alibaba Cloud einen `alidnscheck`-TXT-Eintrag auf der Hauptdomain an. Tragen Sie diesen in Cloudflare bei `example.com` ein, bestätigen Sie in Alibaba Cloud und öffnen Sie die Eintragsliste von `www.example.com`.
+
+Tragen Sie die ersten fünf Einträge direkt komplett ein.
+
+| Dashboard               | Host                  | Typ   | Linie        | Wert                                               | TTL     |
+| ----------------------- | --------------------- | ----- | ------------ | -------------------------------------------------- | ------- |
+| Alibaba Cloud Subdomain | `_cf-custom-hostname` | TXT   | Standard     | `<your-hostname-token>`                            | 10 Min. |
+| Alibaba Cloud Subdomain | `_acme-challenge`     | CNAME | Standard     | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` | 10 Min. |
+| Alibaba Cloud Subdomain | `@`                   | CNAME | Ausland      | `blog-origin.saas-origin.example`                  | 10 Min. |
+| Alibaba Cloud Subdomain | `@`                   | CNAME | Standard     | `saas.sin.fan`                                     | 10 Min. |
+| Alibaba Cloud Subdomain | `@`                   | CNAME | China Unicom | `blog.cloudflare.182682.xyz`                       | 10 Min. |
+| Hauptdomain Cloudflare  | `www`                 | NS    | Global       | `ns1.alidns.com` und `ns2.alidns.com`              | Auto    |
+
+Warum China Unicom in Zeile fünf ein eigenes Ziel erhält, zeigt Schritt 6.
+
+Wechseln Sie danach zurück ins **Cloudflare-DNS von `example.com`**, löschen Sie den alten `www`-CNAME zu Vercel und legen Sie zwei NS-Einträge (Nur DNS) namens `www` mit `ns1.alidns.com` und `ns2.alidns.com` an.
+
+Falls Sie zuvor bereits eine CAA-Fehlermeldung sehen, liegt das daran, dass DNS bei CNAME-Einträgen die CAA-Regeln des Ziels prüft.
 
 ```bash
 dig CAA www.example.com +short
@@ -87,67 +117,102 @@ dig CAA www.example.com +short
 # 0 issue "globalsign.com"
 ```
 
-Gemäß den DNS-Spezifikationen wird bei der Auflösung eines CNAME-Eintrags die Suche nach CAA-Einträgen entlang der Ziel-Domain fortgesetzt. Solange `www` noch als CNAME auf Vercel verweist, stößt SSL.com auf die vier CAA-Richtlinien von Vercel, die `ssl.com` nicht enthalten.
+In Vercels vier CAA-Einträgen fehlt `ssl.com`, weshalb die Ausstellung blockiert wird. Sobald der alte `www`-CNAME durch die NS-Delegierung ersetzt wird, endet diese Vererbung; in meinem Test wurden Hostname und Zertifikat nach etwa zwei Minuten aktiv. Für eine völlig unterbrechungsfreie Umschaltung können Sie `www` vorher kurzzeitig als unproxied A-Eintrag auf Vercels allgemeine IP legen, bis das Zertifikat aktiv ist.
 
-Um einen vollständig verzögerungsfreien Wechsel zu gewährleisten, kann man vor dem Löschen des alten CNAME-Eintrags `www` vorübergehend in einen A-Eintrag ohne Proxy ändern, der auf die allgemeine IP-Adresse von Vercel verweist. Dadurch wird die Vererbung der Vercel-CAA-Einträge unterbrochen. Erst wenn das Zertifikat grün angezeigt wird, sollte man die NS-Einträge umstellen. Da ich es damals eilig hatte, habe ich den ursprünglichen Eintrag `www` direkt gelöscht und durch zwei NS-Einträge von Alibaba Cloud ersetzt. Nach etwa zwei Minuten konnte Cloudflare die CAA-Einträge von Vercel nicht mehr finden, das Zertifikat wurde schnell freigegeben und zeigte den Status „doppelt gültig“ an. Nebenbei habe ich die Bearbeitung aufgerufen und die niedrigste TLS-Version von 1.0 auf 1.2 erhöht – damit war der gesamte Bereich der benutzerdefinierten Hostnamen abgeschlossen.
+## Schritt 5: Edge-Caching, RSC-Bypass und Zertifikatserneuerung
 
-## Zweite Falle: Wenn die Reihenfolge der Cache-Regeln vertauscht ist, wird RSC mit einbezogen
+Arbeitsort: **Cloudflare-Dashboard der Shell-Domain `saas-origin.example`**. Alle Regeln sind strikt auf `http.host eq "www.example.com"` begrenzt und lassen andere Dienste auf der Shell-Domain unberührt.
 
-Nachdem die Konfiguration funktionierte, habe ich `/zh` einmal direkt getestet, ohne den lokalen Proxy zu nutzen – das Ergebnis war etwas überraschend. Obwohl der Datenverkehr tatsächlich über den bevorzugten Cloudflare-Knoten in Tokio lief, betrug die Zeit bis zum ersten Byte immer noch 2,70 Sekunden. In den Antwort-Headern wurde `cf-cache-status` als `DYNAMIC` angezeigt, und `x-vercel-id` sprang von Tokio direkt zum Rechenzentrum an der Ostküste der USA. Allein durch die bevorzugte Netzwerkverbindung muss bei jedem Aufruf der Seite immer noch einmal über den Pazifik zum Ursprungsserver zurückgegriffen werden, um den HTML-Code abzurufen.
+Direkt nach der Umschaltung lag die TTFB für `/zh` noch bei 2,70 s: `cf-cache-status` stand auf `DYNAMIC`, und `x-vercel-id` leitete von Tokio weiter an die US-Ostküste. Ohne Edge-Caching läuft jeder Seitenaufruf weiterhin über den Pazifik.
 
-Um die Seite direkt vom Edge-Knoten auszuliefern, müssen Cache-Regeln für `saas-origin.example` konfiguriert werden. Für Websites mit dem Next.js App Router verbirgt sich hier eine sehr heikle Falle. Wenn innerhalb der Website über einen Link die Route gewechselt wird, sendet das Frontend eine Datenanfrage mit dem Request-Header `RSC: 1` an dieselbe URL, wobei die Antwort die Payload `text/x-component` enthält. Wenn man den Seitenpfad direkt zwangsweise zwischenspeichert und die Cache-Regeln der kostenlosen Version den Cache-Schlüssel nicht nach `Vary: RSC` aufteilt, kann es passieren, dass RSC-Daten bei einer Aktualisierung an einen normalen Browser weitergeleitet werden oder dass der gesamte HTML-Code an die Client-Routing-Funktion übergeben wird.
+Bei Next.js App Router lauert zudem die `RSC: 1`-Falle. Beim clientseitigen Navigieren ruft der Browser dieselbe URL mit dem Header `RSC: 1` ab und erwartet eine `text/x-component`-Antwort. Kostenlose Cache Rules können weder nach `Vary: RSC` trennen noch Header direkt prüfen. Ein pauschales Caching von `/zh` oder `/en` vermischt sonst HTML und RSC-Payloads.
 
-Ich habe intuitiv drei Cache-Regeln erstellt, die von oben nach unten wie folgt lauten: Umgehung der Zertifikatserneuerung, Umgehung von Anfragen mit `_rsc=`, erzwungene 30-minütige Zwischenspeicherung für `/zh` und `/en` sowie für statische Ressourcen;Außerdem habe ich in den Konvertierungsregeln eine URL-Umschreibung erstellt, die Anfragen, deren Request-Header `rsc` enthalten, deren URL jedoch kein `_rsc=` enthält, in `_rsc=1` umschreibt. In der kostenlosen Version können Cache-Regeln die Request-Header nicht direkt auslesen, daher habe ich dies über diese URL-Umschreibung indirekt gelöst.
+Lösung: Eine URL-Rewrite-Regel hängt `_rsc=1` an Anfragen mit `RSC`-Header an, und eine Cache-Bypass-Regel nimmt alle `_rsc=`-Anfragen vom Cache aus.
 
-Nach der Konfiguration habe ich aus Gewohnheit `?_rsc=verify123` und `-H "RSC: 1"` zweimal hintereinander getestet und wäre dabei fast gescheitert. Bei der zweiten Anfrage wurden für `cf-cache-status` ausschließlich `HIT` zurückgegeben.
+### 1. URL-Rewrite-Regel anlegen
 
-Ich habe die dritte Cache-Regel sofort deaktiviert und erst nach einem Blick in die offizielle Dokumentation festgestellt, dass ich die Reihenfolge verwechselt hatte. Bei einer WAF-Firewall wird der Vorgang bereits bei der ersten treffenden Regel beendet, bei den Cloudflare-Cache-Regeln ist es genau umgekehrt. In derselben Phase werden alle zutreffenden Regeln der Reihe nach abgearbeitet, wobei die nachfolgenden Regeln die vorherigen Einstellungen direkt überschreiben. Da ich die Zwangscache-Regel an dritter Stelle platziert hatte, wurden die beiden vorherigen Umgehungsregeln vollständig überschrieben.
+Öffnen Sie **Regeln → Transformationsregeln → URL umschreiben**, erstellen Sie `blog-rsc-header-rewrite`, tragen Sie den folgenden Ausdruck im Klartexteditor ein, behalten Sie den Pfad bei und setzen Sie den Query-String statisch auf `_rsc=1`.
+
+```text
+(http.host eq "www.example.com" and has_key(http.request.headers, "rsc") and not (http.request.uri.query contains "_rsc="))
+```
+
+### 2. Drei Cache Rules in exakt dieser Reihenfolge anlegen
+
+Öffnen Sie **Caching → Cache Rules**. **Speichern Sie ausschließlich im Klartexteditor – fehlende äußere Klammern oder ein Wechsel in den visuellen Editor verwerfen den Ausdruck.**
+
+Anders als bei WAF-Regeln gilt bei Cloudflare Cache Rules: Alle passenden Regeln werden der Reihe nach ausgewertet, **die zuletzt passende gewinnt**. Bei meinem ersten Versuch stand das Caching an dritter Stelle und überschrieb beide Bypass-Regeln, sodass selbst `?_rsc=verify123` und `RSC: 1` ein `HIT` zurückgaben.
 
 ![Vergleichsbild: Falsche und richtige Reihenfolge der Cloudflare-Cache-Regeln](/static/images/cloudflare-saas-accel/de/cache-rules-order.png)
 
-Wenn man die Reihenfolge umkehrt und der ersten Cache-Regel die Ausschlusskriterien `_rsc=` sowie die vollständigen äußeren Klammern hinzufügt, werden alle drei Regeln wieder wirksam. Achten Sie darauf, die äußersten Klammern im Ausdruck auf keinen Fall wegzulassen, und vermeiden Sie den visuellen Editor – speichern Sie die Datei stattdessen direkt in einem reinen Texteditor.
+Ordnen Sie `blog-edge-cache` zwingend auf Position 1 und beide Bypass-Regeln auf Position 2 und 3 an.
 
 ```text
-# Regel 1 (an erster Stelle): für Cache geeignet, Origin Cache-Control ignorieren, Edge-TTL auf 30 Minuten setzen
-(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
+# Regel 1 (blog-edge-cache) — zwingend an Position 1
+# Aktion: Für Cache geeignet, Origin Cache-Control ignorieren, Edge-TTL: 30 Minuten
+(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/de") or starts_with(http.request.uri.path, "/ja") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
 
-# Regel 2 (überschreibt Regel 1): Cache umgehen
+# Regel 2 (blog-rsc-bypass) — Position 2 überschreibt Regel 1
+# Aktion: Cache umgehen
 (http.host eq "www.example.com" and http.request.uri.query contains "_rsc=")
 
-# Regel 3 (überschreibt Regel 1): Cache umgehen, kombiniert mit WAF-Ausnahme für Vercel-Zertifikatserneuerung
+# Regel 3 (blog-acme-bypass) — Position 3 überschreibt Regel 1
+# Aktion: Cache umgehen, kombiniert mit WAF-Ausnahme für Vercel-Zertifikatserneuerung
 (http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
 ```
 
-Hier wurde der Stammpfad `/` bewusst nicht in Regel 1 aufgenommen. Die Middleware des Blogs führt je nach Browsersprache eine 307-Weiterleitung von `/` zu `/zh` oder `/en` durch. Würde das Ergebnis dieser Weiterleitung ebenfalls zwischengespeichert, würden englischsprachige Besucher ebenfalls auf die chinesische Startseite weitergeleitet.
+Entfernen Sie Sprachpräfixe, die Ihr Blog nicht verwendet. Nehmen Sie den Root-Pfad `/` niemals in Regel 1 auf, damit die 307-Weiterleitung anhand der Browsersprache dynamisch bleibt.
 
-Nachdem die Reihenfolge korrigiert und die beiden Test-Cache-Einträge mithilfe des benutzerdefinierten Löschbefehls nach URL gelöscht wurden, wurde `/zh` erneut getestet und traf zum zweiten Mal auf `HIT`,sank die TTFB von 2,70 Sekunden auf 0,50 Sekunden; bei zwei aufeinanderfolgenden Tests mit den Request-Headern `?_rsc=verify123` oder `RSC: 1` wurden alle Antworten als `DYNAMIC` zurückgegeben, und der Root-Pfad `/` behielt ebenfalls den 307-Status und `DYNAMIC` bei.
+### 3. WAF-Ausnahme für die Zertifikatserneuerung
 
-## Auswahl optimierter Domains und Test der drei landesweiten Netzwerke
+Erstellen Sie unter **Sicherheit → Sicherheitsregeln (benutzerdefinierte WAF-Regeln)** die Regel `blog-acme-skip` mit folgendem Ausdruck, wählen Sie **Überspringen** und aktivieren Sie alle verfügbaren WAF-Komponenten (übrige benutzerdefinierte Regeln, Ratenbegrenzung, verwaltete Regeln, Super Bot Fight Mode, User-Agent-Sperre, Browser-Integritätsprüfung und Sicherheitsstufe).
 
-Im Internet gibt es viele öffentlich zugängliche Listen mit empfohlenen CNAME-Einträgen, doch vor der Auswahl sollte man sich nicht nur auf alte Listen aus Blogs verlassen. Ich habe den lokalen Proxy umgangen und jeweils drei Tests mit sieben gängigen empfohlenen CNAME-Einträgen durchgeführt `/zh` – die Unterschiede waren viel größer als erwartet.
+```text
+(http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
+```
 
-`bestcf.top` Die von `cdn.2020111.xyz` aufgelöste IP war an diesem Tag direkt nicht erreichbar; `cf.zhetengsha.eu.org` wies bereits keine Auflösungsdaten mehr auf; `cf.090227.xyz` wurde über Frankfurt umgeleitet; `blog.cloudflare.182682.xyz` landete in Singapur und benötigte nach Cache-Treffer 0,83 bis 1,53 Sekunden;Nur `saas.sin.fan` landete stabil auf dem Knoten `NRT` in Tokio, mit drei Mal „grün“ bei 200; nach einem Cache-Treffer lag die TTFB zwischen 0,37 und 0,50 Sekunden, mit gelegentlichen Schwankungen auf 1,04 Sekunden.
+## Schritt 6: Terminal-Prüfung und Anbieter-Benchmark
 
-Anschließend habe ich `https://www.example.com/zh` in ITDOG eingegeben und eine Testrunde mit 335 Messpunkten landesweit durchgeführt, woraufhin sofort ein weiteres Problem zutage trat. Obwohl ein großer Teil der Karte grün war, stieg die durchschnittliche Ladezeit auf 2,83 Sekunden. Bei einer Aufschlüsselung nach Netzbetreibern zeigte sich: China Telecom war mit 0,343 Sekunden am schnellsten und lag im Durchschnitt bei 1,076 Sekunden,Mobile war mit 0,432 Sekunden am schnellsten und hatte eine Durchschnittszeit von 1,511 Sekunden, während allein bei China Unicom die durchschnittliche Ladezeit 6,871 Sekunden betrug. Die 22 Fehlversuche und die langsamen Knoten mit Ladezeiten von über 10 Sekunden traten fast ausschließlich bei den Breitbandanschlüssen von Unicom auf.
-
-![Vergleichsdiagramm der Ladezeiten vor und nach dem Caching bei direkten Inlandsverbindungen sowie der Testergebnisse der drei landesweiten Netzbetreiber](/static/images/cloudflare-saas-accel/de/benchmark-summary.png)
-
-Ein Blick auf die Details von China Unicom macht die Sache deutlich: Bei den beiden Knoten `172.64.152.5` und `172.64.156.171`, die China Unicom von `saas.sin.fan` zugewiesen wurden, dauert der Aufbau einer TCP-Verbindung nur etwa 0,2 Sekunden, doch sobald der Download beginnt, dauert es 8 bis 10 Sekunden, bis die Verbindung überlastet ist. China Telecom und China Mobile sind an sich schnell, daher ist es nicht notwendig, die Standardverbindung zugunsten von China Unicom zu ändern. Behalten Sie in Alibaba Cloud DNS China Telecom und China Mobile weiterhin als Standard unter `saas.sin.fan` bei und fügen Sie zusätzlich einen separaten Eintrag für China Unicom unter `@` hinzu, der auf `blog.cloudflare.182682.xyz` verweist. So können Sie die fehlerhaften Knoten separat behandeln.
-
-## Überprüfungsbefehle und routinemäßige Wartung
-
-Wenn lokal eine Proxy-Software läuft – insbesondere in Umgebungen, in denen die Fallback-Regeln standardmäßig den Proxy nutzen –, wird beim direkten Aufrufen des Blogs im Browser oft ein Knoten im Ausland verwendet, sodass die tatsächliche Situation einer direkten Verbindung zum Festland nicht ermittelt werden kann. Normalerweise überprüfe ich im Terminal mit dem Befehl `--noproxy '*'` den Auflösungs- und Cache-Status.
+Mit aktivem lokalem Proxy testet der Browser meist über ausländische Knoten. Prüfen Sie im Terminal mit `--noproxy '*'` der Reihe nach.
 
 ```bash
-# Split-DNS-Auflösung über Alibaba Cloud DNS (China) und Cloudflare DoH (Ausland) prüfen
+# 1. Split-DNS über Alibaba Cloud DNS (China) und Cloudflare DoH (Ausland) prüfen
 dig @223.5.5.5 www.example.com +short
 curl -sS -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=www.example.com&type=A"
 
-# Durch die per dig ermittelte Preferred-IP ersetzen und Cache-HIT, RSC-Bypass sowie Root-307 prüfen
+# 2. 172.64.229.66 durch die per dig ermittelte Preferred-IP ersetzen
+#    Zweimal ausführen, um den Edge-Cache-HIT zu prüfen
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/zh
+
+# 3. RSC-Bypass und Root-307 prüfen (jeweils zweimal ausführen)
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 "https://www.example.com/zh?_rsc=verify123"
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 -H "RSC: 1" https://www.example.com/zh
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/
 ```
 
-Nach der Veröffentlichung neuer Artikel werden alte Seiten spätestens nach 30 Minuten automatisch aktualisiert. Wenn Sie möchten, dass Besucher aus China die neuesten Inhalte sofort nach der Veröffentlichung sehen können, verwenden Sie in den Cache-Einstellungen der Shell-Domain `saas-origin.example` die Option „Benutzerdefiniertes Löschen“ und löschen Sie genau den Eintrag mit der vollständigen URL des Artikels. Klicken Sie nicht auf „Alle Inhalte löschen“, um zu vermeiden, dass auch der Cache der unter dieser Shell-Domain selbst gehosteten Seiten gelöscht wird.
+Sollwerte:
+
+- Alibaba Cloud liefert Preferred-IPs, Cloudflare DoH die regulären Anycast-IPs – die Split-Auflösung greift.
+- `/zh` liefert beim ersten Aufruf `cf-cache-status: MISS`, beim zweiten `HIT` (in meinem Test sank die TTFB von 2,70 s auf 0,50 s; bei alten Test-Caches vorher per Custom Purge leeren).
+- `?_rsc=verify123` und `-H "RSC: 1"` bleiben beide bei `cf-cache-status: DYNAMIC`, Letzteres mit `content-type: text/x-component`.
+- `/` liefert weiterhin `HTTP/2 307` und `cf-cache-status: DYNAMIC`.
+
+Prüfen Sie anschließend auch den Preferred-CNAME selbst, da öffentliche Listen schnell veralten. Am 15. Dezember 2026 testete ich sieben verbreitete CNAMEs je dreimal ohne Proxy gegen `/zh`: `bestcf.top` und `cdn.2020111.xyz` waren nicht erreichbar, `cf.zhetengsha.eu.org` hatte keine DNS-Einträge mehr, `cf.090227.xyz` lief über Frankfurt, `blog.cloudflare.182682.xyz` über Singapur (0,83–1,53 s nach Hit). Nur `saas.sin.fan` landete stabil in Tokio (`NRT`) mit 3/3 HTTP 200 und 0,37–0,50 s TTFB (ein Ausreißer auf 1,04 s).
+
+Ein ITDOG-Test mit 335 Messpunkten in China zeigte zudem einen klaren Unterschied zwischen den Netzbetreibern. China Telecom lag im Schnitt bei 1,076 s (schnellster 0,343 s), China Mobile bei 1,511 s (schnellster 0,432 s), während China Unicom allein auf 6,871 s kam – 22 Ausfälle und fast alle Knoten über 10 s stammten aus Unicom-Haushaltsanschlüssen.
+
+![Vergleichsdiagramm der Ladezeiten vor und nach dem Caching bei direkten Inlandsverbindungen sowie der Testergebnisse der drei landesweiten Netzbetreiber](/static/images/cloudflare-saas-accel/de/benchmark-summary.png)
+
+In den Details zeigte sich, dass `172.64.152.5` und `172.64.156.171` von `saas.sin.fan` zwar in ~0,2 s eine TCP-Verbindung aufbauen, der Download aber 8–10 s hängt. Deshalb bekommt China Unicom in Schritt 4 eine eigene Route auf `blog.cloudflare.182682.xyz`, während Telecom und Mobile beim schnelleren Tokio-Knoten bleiben.
+
+## Laufender Betrieb und fünf rote Linien
+
+Nach neuen Artikeln laufen gecachte Seiten spätestens nach 30 Minuten ab. Für sofortige Sichtbarkeit in China nutzen Sie auf `saas-origin.example` unter Caching → Konfiguration das **Benutzerdefinierte Löschen** mit der vollständigen Artikel-URL. **Klicken Sie niemals auf „Alle Inhalte löschen“**, da sonst auch der Cache der Shell-Domain gelöscht wird.
+
+Diese fünf Punkte sollten bei künftigen Aufräumarbeiten unangetastet bleiben:
+
+1. `CAA 0 issue "ssl.com"` auf `example.com` nicht löschen.
+2. Die rote Domainbindung `www.example.com` bei Vercel nicht löschen.
+3. `blog-origin`, `blog-acme-bypass` und `blog-acme-skip` auf `saas-origin.example` nicht löschen.
+4. Die Cache-Rules-Reihenfolge (`blog-edge-cache` auf Position 1, Bypass-Regeln dahinter) beibehalten und `/` niemals cachen.
+5. Alibaba Cloud DNS Free hat eine minimale TTL von 10 Minuten und keine ausländischen Autoritätsserver; der erste DNS-Abruf aus dem Ausland nach Ablauf dauert daher einige Dutzend bis über 100 ms länger. Für einen späteren Wechsel des Preferred-Anbieters genügt das Ändern des `@`-Werts bei Alibaba Cloud DNS.

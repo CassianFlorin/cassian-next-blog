@@ -1,7 +1,7 @@
 ---
 title: エンタープライズ版を購入せず、VercelブログにCloudflareの最適化設定を適用する
 date: '2026-12-15'
-lastmod: '2026-12-15'
+lastmod: '2026-12-24'
 tags:
   - Cloudflare
   - Vercel
@@ -12,63 +12,96 @@ draft: false
 images:
   - /static/images/cloudflare-saas-accel/cover.png
 summary: >-
-  Vercel上のNext.jsブログに、Cloudflare for SaaSの無料プランとAlibaba
-  Cloudのサブドメイントラフィック分散を統合した全プロセスを記録します。これには、CAAインターセプト、キャッシュルールの優先順位、RSCによるキャッシュ競合防止、および中国国内の通信事業者（中国聯通）への個別トラフィック分散のトラブルシューティングが含まれます。
+  Vercel上のNext.jsブログにCloudflare for SaaS無料枠とAlibaba
+  CloudサブドメインDNS分流を導入する手順を、そのまま使えるルール式・確認コマンド・注意点付きで解説します。
 tldr: >-
-  Vercelのオリジンサーバーを残したまま、2つ目のCloudflareドメインで無料SaaSをホストし、ブログのサブドメインをNSレコードでAlibaba
-  Cloud
-  DNSに委任して国内外のトラフィックを分流させ、さらにエッジキャッシュのルールをバイパスルールの前に配置すれば、月額費用ゼロで中国本土からの読み込み速度を0.5秒以内に抑えることができます。
-sourceHash: 89b063af2a9672217b6fa50c5ec0b802ec2aa4a272dbc214228b0b7f84954404
-translatedAt: '2026-12-15T03:20:51.368Z'
+  Vercelのオリジンを残したまま2つ目のCloudflareドメインで無料SaaSを動かし、ブログのサブドメインをAlibaba Cloud
+  DNSに委任して内外分流し、エッジキャッシュをバイパスルールより前に置けば月額ゼロで中国本土TTFBを0.5秒以内に抑えられます。
+sourceHash: aa289b6de826c10351191c540db2b30c6a40cfdd6c72e6e7ad144c9f48e25b90
+translatedAt: '2026-12-24T10:15:00.000Z'
 ---
 
-ブログは以前からVercelでホスティングしており、海外からのアクセスは安定していますが、中国本土からの直接接続ではしばしば遅延が生じます。以前は手間を省くためにそのままにしておきましたが、最近になって国内からのアクセス遅延を軽減したいと考えつつも、カスタムオリジンルールを設定するためにCloudflareのエンタープライズプランを購入するのは避けたいと思いました。
+ブログは以前から Vercel で運用しており、海外からのアクセスは安定している一方、中国本土からの直接接続では数秒待たされることがありました。以下の手順を適用すれば、ブログのコードを1行も書き換えず、Vercel からの移行も不要で、月額コストはゼロのまま中国本土からキャッシュヒット時の TTFB を 2.70 秒から約 0.50 秒まで短縮できます。
 
-作業に取り掛かる前に、まずリポジトリを一通り確認し、この問題はサイト全体の移行では解決できないことを確認しました。私のサイトは Next.js 15 で動作しており、ミドルウェアが`next-intl`言語検出、古いリンクの 308 リダイレクト、および終了したプロジェクトへのリダイレクトを管理しています。また、設定にはサイト全体のセキュリティヘッダー、`next/image`AVIF トランスコード、動的な OG カードも含まれています。純粋な静的エクスポートに変更すると、これらの機能はすべて失われてしまいます。一方、無理やり Cloudflare Workers に組み込もうとすると、ビルドサイズが無料プランの 3 MiB 上限に抵触しやすくなり、最終的には月額料金を支払うことになってしまいます。
+最初にサイト全体の Cloudflare 移行も検討しましたが、リポジトリを確認して見送りました。Next.js 15 のミドルウェアで `next-intl` の言語判定や旧URLの308リダイレクト、廃止プロジェクトの転送を処理し、セキュリティヘッダーや `next/image` の AVIF 変換、動的 OG 画像も利用しているためです。純粋な静的エクスポートではこれらが失われ、Cloudflare Workers に詰め込むと無料枠の 3 MiB 上限に引っかかりやすくなります。
 
-最終的に採用した方法は、ブログのコードを1行も変更せず、メインドメインの移行も行わず、未使用のドメインとAlibaba Cloudの無料DNSサービスだけを利用したものでした。
+プライバシー配慮のため、記事では主ドメインを `example.com`、ブログのホスト名を `www.example.com`、SaaS 用の2つ目のドメインを `saas-origin.example` と表記し、各種検証トークンや固有 CNAME も置き換えています。所要時間と全国計測値は 2026 年 12 月 15 日の実測結果です。
 
-個人情報保護のため、以下の文章ではブログのメインドメインを統一して`www.example.com`とし、SaaSをホストする2つ目のドメインを`saas-origin.example`と表記しています。また、各種認証コードや専用CNAMEもすべて置き換えています。文中に記載されている所要時間および全国的な接続テストの数値は、2026年12月15日の実測値に基づいています。
+## 3つの文で理解する仕組み
 
-## 2つのドメインとサブドメインの委任を行い、ルートドメインやその他のサービスには手を加えない
+4つの管理画面を行き来する理由は、次の3段階をつなぐためだけです。
 
-エンタープライズ版を購入せずにCloudflareの優先ルーティングを利用したい場合、一般的な方法は「Cloudflare for SaaS」のカスタムホスト名機能を利用することです。これにより、接続とDNS解決が分離され、エッジノードはカスタムホスト名を通じてドメインを識別してオリジンにリクエストを送信しますが、実際に訪問者に返されるIPアドレスは、外部DNSのトラフィック分散による解決によって決定されます。無料アカウントには100個のカスタムホスト名枠があり、有効化時にはクレジットカードまたはPayPalを紐付けて0円の認証を行うだけで、料金は請求されません。
+1つ目。訪問者が `www.example.com` を名前解決すると、Alibaba Cloud DNS が地域と通信事業者に応じて異なる CNAME を返します。中国本土からは `saas.sin.fan` 経由の Cloudflare 最適化ノード、海外からは通常の Cloudflare Anycast ノードにつながります。
 
-ここには2つの避けられない制限があります。Cloudflareでは、同じドメインゾーン内にCloudflare自体をカスタムホスト名として追加することが許可されていないため、Cloudflareでホスティングされている別のドメインを「シェル」として用意する必要があります。また、Cloudflareの無料版では、国内・国外や三大通信事業者ごとのトラフィック分割に対応していないため、最終的にドメインへのアクセスを行うための権威DNSレコードは、トラフィック分割に対応した国内のDNSプロバイダーに設定する必要があります。
+2つ目。ブラウザが最適化ノードへ接続する際、リクエストヘッダーに `Host: www.example.com` が含まれます。`saas-origin.example` 側で Cloudflare for SaaS のカスタムホスト名として登録済みなので、Cloudflare は対象サイトを識別し、対応するキャッシュやオリジンルールを適用します。
 
-ルートドメイン `example.com` の下には、他にもセルフホストのサブドメインやメール送信認証レコードが登録されているため、ドメイン全体を移行するのは面倒だし、必要もない。結局、ブログの入り口である `www.example.com` だけを NS レコードを通じて Alibaba Cloud DNS 無料版に個別に委任し、ルートドメインやその他のサブドメインはすべて Cloudflare に残したままにした。
+3つ目。エッジキャッシュにヒットすれば HTML を即座に返し、ミスした場合は `blog-origin.saas-origin.example` を経由して Vercel オリジンへ取得しに行きます。
 
-国内のいくつかの無料DNSサービスを比較した結果、Alibaba Cloudを選んだ理由は極めて実用的なものでした。Tencent CloudのDNSPod無料版はサブドメインの独立ホスティングに対応しておらず、ルートドメイン全体を移行しなければ利用できません。一方、Alibaba Cloudの雲解析無料版では、`www.example.com`を独立した解析ゾーンとして直接追加でき、TXTによる所有権確認を1回行うだけで済みます。さらに、デフォルト、中国電信、中国聯通、中国移動、および海外回線が標準で用意されています。唯一注意すべき点は、無料版の最小TTLが10分であることと、海外に権威DNSノードがないことです。そのため、海外からの訪問者がキャッシュの有効期限が切れた後に初めてDNSクエリを行う際、数十から100ミリ秒以上の遅延が生じます。
+ドメインが2つ必要なのは、Cloudflare が同一ゾーン自身をカスタムホスト名として追加することを許可していないためです。また、Cloudflare 無料版は国内外・キャリア別の DNS 分流に非対応なので、`www.example.com` のみを NS レコードで Alibaba Cloud DNS 無料版に委任し、ルートドメイン `example.com` や他のサブドメインは Cloudflare にそのまま残します。
 
 ![デュアルドメインとAlibaba CloudサブドメインのNS委任によるトラフィック構成図](/static/images/cloudflare-saas-accel/ja/architecture-flow.png)
 
-## 設定手順と2つの便利なポイント
+## 作業前に用意する4つのもの
 
-実際に作業を行う前に手順を整理し、切り替え時の接続中断時間をできるだけ短くするようにしました。
+途中で止まらないよう、次の4点をあらかじめ確認しておきます。
 
-まず、Vercelの管理画面のドメイン設定で、`www.example.com`に割り当てられた専用ターゲットアドレス（例：`<project-hash>.vercel-dns-017.com`）をメモしておきます。以降の各手順において、Vercel内のこのドメインバインドを削除しないようご注意ください。DNSが優先ノードを指すようになると、Vercelの管理画面に「設定が無効です」という赤い文字の警告が表示されますが、これを残しておけば、Vercelはこのホストを認識し続け、正常にオリジンからコンテンツを取得します。
+1. Vercel 上で `www.example.com` として稼働しているサイト。
+2. Cloudflare で DNS を管理している主ドメイン `example.com`。
+3. 同じく Cloudflare で管理し、Cloudflare for SaaS を有効化済みの2つ目のドメイン `saas-origin.example`。無料枠に100ホスト名分が含まれており、有効化時のカードまたは PayPal 登録は0円検証のみで課金されません。
+4. 無料の Cloud DNS を使う Alibaba Cloud アカウント。Tencent Cloud DNSPod 無料版はルートドメイン全体を移管しないとサブドメイン単体を管理できないため、単体管理ができデフォルト・中国電信・中国聯通・中国移動・海外回線を標準装備する Alibaba Cloud を選びました。
 
-次に、`saas-origin.example`というドメインのCloudflare管理画面で、以下の3つの設定を行います。
+## ステップ1 Vercel でオリジン CNAME を控える
 
-1. Cloudflareのプロキシを有効にするCNAMEレコードを1つ追加し、名前には`blog-origin`、ターゲットには先ほど書き留めておいたVercel専用のCNAMEを入力します。
-2. このゾーンのSSL暗号化モードを確認し、`Full`または`Full (Strict)`に設定してください。絶対に`Flexible`を使用しないでください。そうしないと、Vercelの強制HTTPSリダイレクトと衝突し、リダイレクトの無限ループに陥ってしまいます。
-3. カスタムホスト名のページを開き、フォールバックソースを `blog-origin.saas-origin.example` に設定します。ステータスが「有効」になったら、`www.example.com` を追加し、証明書検証方法として「TXT」を選択します。ページ最下部には DCV 委任先の一連の文字列が表示されるので、それをメモしておきます。後で Alibaba Cloud に設定する際、これを利用すれば 90 日ごとの自動更新の問題も同時に解決できます。
+作業場所 **Vercel 管理画面**。
 
-| レコードの位置               | ホストレコード        | タイプ | 解決経路   | レコード値                                         |
-| ---------------------------- | --------------------- | ------ | ---------- | -------------------------------------------------- |
-| Alibaba Cloud サブドメイン   | `_cf-custom-hostname` | TXT    | デフォルト | `<your-hostname-token>`                            |
-| Alibaba Cloud サブドメイン   | `_acme-challenge`     | CNAME  | デフォルト | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` |
-| アリババクラウドサブドメイン | `@`                   | CNAME  | 海外       | `blog-origin.saas-origin.example`                  |
-| アリババクラウドサブドメイン | `@`                   | CNAME  | デフォルト | `saas.sin.fan`                                     |
-| メインドメイン Cloudflare    | `www`                 | NS     | グローバル | `ns1.alidns.com` および `ns2.alidns.com`           |
+プロジェクトの Domains 設定から `www.example.com` を開き、割り当てられている固有 CNAME（`<project-hash>.vercel-dns-017.com` の形式）をメモします。
 
-Vercel側のオリジンサーバーの証明書が90日ごとに問題なく自動更新されるようにするため、`saas-origin.example`のWAFカスタムルールにスキップルールを追加しました。パスプレフィックスが`/.well-known/acme-challenge/`に一致する場合、すべてのホスティングルール、レート制限、ボットブロックをスキップするように設定し、条件を`http.host eq "www.example.com"`に厳密に限定することで、サブドメイン自体の業務への影響を回避しています。
+後半の設定が終わると Vercel 側では `www.example.com` が「Invalid Configuration」と赤字表示になりますが正常です。**このドメイン紐付けは絶対に削除しないでください。** 残しておくことで Vercel が該当 `Host` からのオリジン取得を受け付け続けます。
 
-## 最初の落とし穴：Vercel独自のCAAによって証明書がブロックされてしまった
+## ステップ2 主ドメインに `ssl.com` の CAA 許可を追加する
 
-カスタムホスト名を追加した途端、ページに赤い文字の一行が表示され、「CAAレコードが発行をブロックしています。`ssl.com`を許可してください」というメッセージが表示されました。
+作業場所 **主ドメイン `example.com` の Cloudflare 管理画面**。
 
-まずメインドメイン `example.com` に `0 issue "ssl.com"` の CAA レコードを追加したところ、リロードするとホスト名のステータスはすぐに緑色に変わりましたが、証明書のステータスは依然として「検証待ち」のエラーのままでした。`dig` を使って `www.example.com` からさらに下層を調べたところ、Vercel のターゲットドメイン自体にも 4 つの CAA レコードが設定されていることがわかりました。
+Cloudflare for SaaS の裏側で証明書を発行する `ssl.com` を許可するため、先に DNS レコードを1件追加します。
+
+- タイプ `CAA`
+- 名前 `@`
+- フラグ `0`、タグ `issue`、CA ドメイン `ssl.com`（`0 issue "ssl.com"`）
+- プロキシ状態 DNS のみ
+
+裸ドメイン `@` から `www.example.com` へ 308 転送するための既存 A レコード（Vercel 向き）がある場合は触らずそのまま残します。
+
+## ステップ3 殻ドメインで Cloudflare for SaaS を設定する
+
+作業場所 **殻ドメイン `saas-origin.example` の Cloudflare 管理画面**。次の4つを順番に進めます。
+
+1. DNS 設定で名前 `blog-origin`、ターゲットにステップ1の `<project-hash>.vercel-dns-017.com` を指定した CNAME を作成します。**プロキシ（オレンジ雲）を必ずオンにします。**
+2. SSL/TLS 概要で暗号化モードを `Full (Strict)` または `Full` に設定します。`Flexible` にすると Vercel の HTTPS 強制転送とリダイレクトループになります。
+3. **SSL/TLS → Custom Hostnames** で Fallback Origin に `blog-origin.saas-origin.example` を指定し、状態が Active になるのを待ちます。
+4. Custom Hostname として `www.example.com` を追加し、Minimum TLS Version を `TLS 1.2`、検証方法を `TXT` にします。登録後に表示される `_cf-custom-hostname` の TXT 値と、ページ下部の DCV 委任用 `_acme-challenge` CNAME ターゲット（`www.example.com.<your-dcv-id>.dcv.cloudflare.com`）の2点をメモします。DCV レコードを入れておくと90日ごとの証明書更新が自動化されます。
+
+## ステップ4 Alibaba Cloud で分流を設定し NS を委任する
+
+前半は **Alibaba Cloud DNS**、最後に **主ドメイン `example.com` の Cloudflare DNS** で切り替えます。
+
+Alibaba Cloud DNS でサブドメイン `www.example.com` の独立ゾーンを追加します。所有権確認として `alidnscheck` の TXT レコードを主ドメインに入れるよう求められるので、`example.com` の Cloudflare DNS へ追加して認証を通し、`www.example.com` のレコード一覧を開きます。
+
+一覧で最初の5行をまとめて登録します。
+
+| 管理画面                   | ホスト                | タイプ | 回線       | レコード値                                         | TTL   |
+| -------------------------- | --------------------- | ------ | ---------- | -------------------------------------------------- | ----- |
+| Alibaba Cloud サブドメイン | `_cf-custom-hostname` | TXT    | デフォルト | `<your-hostname-token>`                            | 10 分 |
+| Alibaba Cloud サブドメイン | `_acme-challenge`     | CNAME  | デフォルト | `www.example.com.<your-dcv-id>.dcv.cloudflare.com` | 10 分 |
+| Alibaba Cloud サブドメイン | `@`                   | CNAME  | 海外       | `blog-origin.saas-origin.example`                  | 10 分 |
+| Alibaba Cloud サブドメイン | `@`                   | CNAME  | デフォルト | `saas.sin.fan`                                     | 10 分 |
+| Alibaba Cloud サブドメイン | `@`                   | CNAME  | 中国聯通   | `blog.cloudflare.182682.xyz`                       | 10 分 |
+| 主ドメイン Cloudflare      | `www`                 | NS     | グローバル | `ns1.alidns.com` と `ns2.alidns.com`               | 自動  |
+
+5行目で中国聯通だけ別ターゲットにしている理由はステップ6で解説します。
+
+登録が済んだら **主ドメイン `example.com` の Cloudflare DNS** に戻り、Vercel を指していた旧 `www` CNAME を削除して、`ns1.alidns.com` と `ns2.alidns.com` を指す2本の `NS` レコード（DNS のみ）を `www` に作成します。
+
+ここでつまずきやすいのが CAA ブロックです。`www` が Vercel の CNAME を指したままだと、主ドメインに `ssl.com` を入れても証明書発行が止まります。`dig` でたどると理由が見えます。
 
 ```bash
 dig CAA www.example.com +short
@@ -79,67 +112,102 @@ dig CAA www.example.com +short
 # 0 issue "globalsign.com"
 ```
 
-DNSの仕様によれば、CNAMEを解決する際には、ターゲットドメインに沿ってCAAレコードの照会が続行されます。`www`が依然としてVercelを指すCNAMEである限り、SSL.comはVercelの`ssl.com`を含まない4つのCAAポリシーに遭遇することになります。
+DNS の仕様上、CNAME 先の CAA まで検証されるため、Vercel 側の4件に `ssl.com` がないことで弾かれます。旧 CNAME を削除して NS 委任へ切り替えると継承が切れ、私の環境では約2分後にホスト名と証明書の両方が Active になりました。無停止にこだわる場合は、先に `www` をプロキシなしの A レコード（Vercel 汎用 IP）へ一時変更して証明書が有効化してから NS へ切り替えても構いません。
 
-完全にゼロ秒で切り替えたい場合は、古いCNAMEを削除する前に、`www`を一時的にプロキシしないAレコードに変更し、Vercelの汎用IPを指すように設定して、VercelのCAAからの継承を解除し、証明書が緑色に変わってからNSを切り替えてください。私はその際、手っ取り早く済ませるために、既存の`www`レコードを直接削除し、Alibaba Cloudの2つのNSレコードに変更しました。約2分待ったところ、CloudflareはVercelのCAAを認識できなくなり、証明書はすぐに発行され、有効状態になりました。ついでに編集画面を開き、最低TLSバージョンを1.0から1.2に変更し、これでカスタムホスト名の設定は完了しました。
+## ステップ5 エッジキャッシュ、RSC バイパス、証明書更新の許可
 
-## 2つ目の落とし穴：キャッシュルールの順序が逆だと、RSCが混入してしまう
+作業場所 **殻ドメイン `saas-origin.example` の Cloudflare 管理画面**。以下のルールはすべて `http.host eq "www.example.com"` に限定するため、殻ドメイン自身のサイトやメールには影響しません。
 
-設定が完了した後、ローカルのプロキシを迂回して`/zh`を直接テストしてみたところ、結果は少し予想外でした。確かに東京のCloudflare優先ノードを経由していましたが、ファーストバイトまでの時間は依然として2.70秒と長く、レスポンスヘッダーの`cf-cache-status`は`DYNAMIC`と表示され、`x-vercel-id`は東京から米国東海岸のデータセンターへと飛び移っていました。優先ネットワーク自体に頼るだけでは、ページを開くたびに依然として太平洋を越えてオリジンサーバーからHTMLを取得する必要がある。
+切り替え直後に `/zh` を直接測ったところ、東京の最適化ノードには乗っているものの TTFB は 2.70 秒で、`cf-cache-status` は `DYNAMIC`、`x-vercel-id` は東京から米国東部まで飛んでいました。エッジキャッシュがないと毎回太平洋を越えて HTML を取りに行きます。
 
-エッジノードで直接ページを配信するには、`saas-origin.example`でキャッシュルールを設定する必要があります。Next.js App Router サイトの場合、ここには致命的な落とし穴が潜んでいます。サイト内でリンクをクリックしてルーティングを切り替える際、フロントエンドは同じ URL に対して `RSC: 1` リクエストヘッダーを含むデータリクエストを送信し、`text/x-component` ペイロードが返されます。ページパスを直接強制的にキャッシュしてしまうと、無料版のキャッシュルールでは`Vary: RSC`に基づいてキャッシュキーが分割されないため、RSCデータを通常のブラウザのリロード時に渡してしまったり、クライアント側のルーティングにHTML全体を送り込んでしまったりする可能性があります。
+ここで Next.js App Router 特有の落とし穴があります。ページ内リンクを押すと、フロントエンドは同じ URL に `RSC: 1` ヘッダー付きでアクセスし、`text/x-component` を取得します。無料枠の Cache Rules は `Vary: RSC` でキャッシュを分けられず、リクエストヘッダーも直接読めません。単純に `/zh` や `/en` をキャッシュすると HTML と RSC ペイロードが混線します。
 
-直感に従って3つのキャッシュルールを設定しました。上から順に、証明書の更新をバイパスするルール、`_rsc=`を含むリクエストをバイパスするルール、`/zh`、`/en`、および静的リソースに対して30分間のキャッシュを強制するルールです。さらに、変換ルールでURLリライトを1つ作成し、リクエストヘッダーに`rsc`が含まれているが、URLに`_rsc=`が含まれていないリクエストを`_rsc=1`に書き換えるようにしました。無料版では、Cache Rulesでリクエストヘッダーを直接読み取ることができないため、このURLリライトを使って間接的に処理しています。
+そこで URL Rewrite ルールで `RSC` ヘッダー付きリクエストに `_rsc=1` を付与し、`_rsc=` を含むアクセスをキャッシュから外します。
 
-設定を終えた後、いつもの癖で`?_rsc=verify123`と`-H "RSC: 1"`を2回続けてテストしたところ、危うくその場で失敗するところだった。2回目のリクエストで返ってきた`cf-cache-status`は、すべて`HIT`になっていた。
+### 1. URL Rewrite ルールを追加
 
-すぐに3番目のキャッシュルールを無効にしました。公式ドキュメントを確認して、順序を間違えていたことに気づきました。WAF ファイアウォールは最初のルールにヒットすると処理を停止しますが、Cloudflare のキャッシュルールはちょうどその逆です。同じフェーズ内では、ヒットしたルールを順番にすべて実行し、後ろにあるルールが前の設定を上書きします。強制キャッシュを 3 番目に配置したことで、前の 2 つのバイパスルールがすべて上書きされてしまいました。
+**ルール → 変換ルール → URL の書き換え** で `blog-rsc-header-rewrite` を作成します。プレーンテキストエディタで以下の式を入れ、パスは保持、クエリは静的として `_rsc=1` を指定します。
+
+```text
+(http.host eq "www.example.com" and has_key(http.request.headers, "rsc") and not (http.request.uri.query contains "_rsc="))
+```
+
+### 2. 3つの Cache Rules を順番通りに追加
+
+**キャッシュ → Cache Rules** で3つのルールを作成します。**必ずプレーンテキストエディタで保存してください。最外層の括弧を省いたりビジュアルビルダーへ切り替えたりすると、式がエラーになるか破棄されます。**
+
+ここが一番の注意点です。WAF は最初に一致したルールで止まりますが、Cloudflare Cache Rules は一致したルールを上から順にすべて評価し、**最後に一致したルールが勝ちます**。最初私は強制キャッシュを3番目に置いてしまい、`?_rsc=verify123` も `RSC: 1` も `HIT` になってしまいました。
 
 ![Cloudflare キャッシュルールの誤った順序と正しい順序の比較図](/static/images/cloudflare-saas-accel/ja/cache-rules-order.png)
 
-順序を逆にし、最初のキャッシュルールに`_rsc=`と完全な最外層の括弧を除外する条件を追加すると、3つのルールが再び有効になります。式の中で最外層の括弧を絶対に省略しないよう注意し、ビジュアルエディタは使用せず、プレーンテキストエディタで直接保存してください。
+必ず `blog-edge-cache` を1番目に、2つのバイパスルールを2番目と3番目に配置します。
 
 ```text
-# ルール 1（最上位に配置）：キャッシュ対象とし、オリジンの Cache-Control を無視して Edge TTL を 30 分に設定
-(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
+# ルール 1（blog-edge-cache）— 必ず最上位に配置
+# アクション：キャッシュ対象、オリジンの Cache-Control を無視し Edge TTL 30 分
+(http.host eq "www.example.com" and not (http.request.uri.query contains "_rsc=") and (starts_with(http.request.uri.path, "/zh") or starts_with(http.request.uri.path, "/en") or starts_with(http.request.uri.path, "/de") or starts_with(http.request.uri.path, "/ja") or starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/_next/image") or starts_with(http.request.uri.path, "/static/")))
 
-# ルール 2（ルール 1 を上書き）：キャッシュをバイパス
+# ルール 2（blog-rsc-bypass）— 2番目でルール 1 を上書き
+# アクション：キャッシュをバイパス
 (http.host eq "www.example.com" and http.request.uri.query contains "_rsc=")
 
-# ルール 3（ルール 1 を上書き）：キャッシュをバイパスし、WAF スキップと組み合わせて Vercel の証明書更新を通過させる
+# ルール 3（blog-acme-bypass）— 3番目でルール 1 を上書き
+# アクション：キャッシュをバイパスし、WAF スキップと併用して Vercel 更新を通過
 (http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
 ```
 
-ここでは、意図的にルートパス`/`をルール1に記述していません。ブログの中間層は、ブラウザの言語に基づいて`/`から`/zh`または`/en`へ307リダイレクトを行います。もしリダイレクト先もキャッシュしてしまうと、英語圏の訪問者も中国語のトップページに誘導されてしまうことになります。
+使っていない言語パスがあれば式から削ってください。ルートパス `/` はブラウザ言語に応じた307転送が走るため、絶対にルール1へ入れないでください。
 
-順序を正しくし、カスタムクリア機能を使ってURLごとに先ほどの2つのテストキャッシュを削除した後、再度実測したところ、`/zh`が2回目で`HIT`にヒットし、TTFBは2.70秒から0.50秒に短縮されました。`?_rsc=verify123`または`RSC: 1`のリクエストヘッダーを付けて2回連続してテストしたところ、返されるレスポンスはすべて`DYNAMIC`となり、ルートパス`/`も307と`DYNAMIC`を維持しています。
+### 3. WAF スキップルールを追加
 
-## 優先ドメインの選択と全国3大通信キャリアの接続テスト
+**セキュリティ → セキュリティルール（WAF カスタムルール）** で `blog-acme-skip` を作成し、以下の式を入れてアクションを **スキップ** にします。対象項目（残りのカスタムルール、レート制限、マネージドルール、Super Bot Fight、ユーザーエージェントブロック、ブラウザ整合性チェック、セキュリティレベル）はすべてチェックします。これで Vercel の90日 HTTP 更新がブロックされません。
 
-ネット上には公開されている推奨CNAMEが数多くありますが、選ぶ際にはブログに掲載されている古いリストをそのまま真似てはいけません。私はローカルプロキシを迂回して、7つの一般的な推奨CNAMEについてそれぞれ3回ずつ接続テストを行いました`/zh`。その差は想像以上に大きかったです。
+```text
+(http.host eq "www.example.com" and starts_with(http.request.uri.path, "/.well-known/acme-challenge/"))
+```
 
-`bestcf.top`と`cdn.2020111.xyz`から解決されたIPは、その日すぐに接続不能になった；`cf.zhetengsha.eu.org`にはすでに解決記録がない；`cf.090227.xyz`はフランクフルトを経由した；`blog.cloudflare.182682.xyz`はシンガポールにルーティングされ、キャッシュヒット後のTTFBは0.83～1.53秒；`saas.sin.fan`のみが東京の`NRT`ノードに安定して接続され、3回ともステータス「緑」で200を返しました。キャッシュヒット時のTTFBは0.37秒から0.50秒で、たまに1.04秒の変動が見られました。
+## ステップ6 ターミナルでの動作確認と最適化ドメイン選定
 
-続いて、`https://www.example.com/zh`をITDOGに投入し、全国335カ所のモニタリングポイントでテストを実行したところ、すぐに別の問題が判明しました。地図全体は緑色で覆われていましたが、平均所要時間は2.83秒にまで引き上げられていました。通信事業者ごとにデータを分析すると、中国電信は最速0.343秒、平均1.076秒、移動通信は最速0.432秒、平均1.511秒でしたが、中国聯通のみ平均所要時間が6.871秒に達し、22件の失敗と10秒以上の遅延ノードのほぼすべてが、聯通の家庭用ブロードバンドで発生していました。
-
-![国内直結キャッシュ使用前後の所要時間と、全国3大通信キャリアの接続速度測定比較図](/static/images/cloudflare-saas-accel/ja/benchmark-summary.png)
-
-中国聯通の通信明細を確認すれば一目瞭然です。`saas.sin.fan`が中国聯通に割り当てられた`172.64.152.5`と`172.64.156.171`の2つのノードへのTCP接続確立にはわずか0.2秒程度しかかかりませんが、ダウンロードが始まると8～10秒もかかってしまいます。中国電信と中国移動は元々高速なので、中国聯通のためにデフォルトの回線を変更する必要はありません。Alibaba CloudのDNS設定では、中国電信と中国移動については引き続きデフォルトの`saas.sin.fan`を経由させ、別途、中国聯通の回線である`@`レコードを追加して`blog.cloudflare.182682.xyz`を指すように設定すれば、問題のあるノードを分離して処理できます。
-
-## 受け入れテストと日常のメンテナンス
-
-ローカルでプロキシソフトを起動している場合、特にデフォルトでプロキシ経由となる環境では、ブラウザで直接ブログを開くと海外ノードを経由してしまうことが多く、中国本土からの直接接続時の実際の状況を測定できません。普段は、ターミナルで `--noproxy '*'` を指定して、解決とキャッシュの状態を確認するようにしています。
+ローカルでプロキシが動いていると、ブラウザからの確認では海外ノードを経由しがちです。ターミナルで `--noproxy '*'` を付けて順に検証します。
 
 ```bash
-# 国内の Alibaba Cloud DNS と海外の DoH の振り分け結果をそれぞれ確認
+# 1. 国内 Alibaba Cloud DNS と海外 DoH の振り分けを確認
 dig @223.5.5.5 www.example.com +short
 curl -sS -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=www.example.com&type=A"
 
-# dig で取得した最適化 IP に置き換え、キャッシュ HIT、RSC バイパス、ルートパスの 307 リダイレクトを順に確認
+# 2. 172.64.229.66 を上の dig で取得した最適化 IP に置換
+#    /zh を2回実行してエッジキャッシュ HIT を確認
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/zh
+
+# 3. RSC バイパスとルートパス 307 を確認（各2回実行）
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 "https://www.example.com/zh?_rsc=verify123"
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 -H "RSC: 1" https://www.example.com/zh
 curl -sSI --noproxy '*' --resolve www.example.com:443:172.64.229.66 https://www.example.com/
 ```
 
-毎日新しい記事を投稿すると、古いページは最大30分以内に自動的に更新されます。投稿直後に中国国内の訪問者に最新コンテンツを表示させたい場合は、`saas-origin.example`というドメインのキャッシュ設定で「カスタムクリア」を使用し、記事の完全なURLに基づいてその1件だけを正確に削除してください。「すべてをクリア」をクリックしないでください。そうしないと、そのドメインで独自にホストしているサイトのキャッシュまで一緒に消去されてしまいます。
+合格基準は次の通りです。
+
+- Alibaba Cloud の `dig` は最適化 IP、Cloudflare DoH は通常の Anycast IP を返せば分流成功です。
+- `/zh` は1回目 `cf-cache-status: MISS`、2回目 `HIT` になります（実測で TTFB が 2.70 秒から 0.50 秒へ低下。順番を直す前のテストキャッシュが残っている場合はカスタムクリアで先に消します）。
+- `?_rsc=verify123` と `-H "RSC: 1"` は2回とも `cf-cache-status: DYNAMIC` を維持し、後者は `content-type: text/x-component` を返します。
+- `/` は `HTTP/2 307` かつ `cf-cache-status: DYNAMIC` を維持します。
+
+公開されている最適化 CNAME の一覧はすぐ古くなるため、必ず実測して選びます。2026 年 12 月 15 日に7つの CNAME をプロキシなしで `/zh` に対し各3回試したところ、`bestcf.top` と `cdn.2020111.xyz` は接続不可、`cf.zhetengsha.eu.org` はレコードなし、`cf.090227.xyz` はフランクフルト経由、`blog.cloudflare.182682.xyz` はシンガポール経由でヒット後 0.83〜1.53 秒でした。安定して東京 `NRT` に乗り3回とも 200（0.37〜0.50 秒、一時的に 1.04 秒）だったのは `saas.sin.fan` だけでした。
+
+続けて ITDOG で中国全国335地点を計測すると、地図の大半は緑でも平均は 2.83 秒に引っ張られました。中国電信は平均 1.076 秒（最速 0.343 秒）、中国移動は平均 1.511 秒（最速 0.432 秒）に対し、中国聯通だけ平均 6.871 秒で、22件の失敗と10秒超えノードの大半が聯通回線に集中していました。
+
+![国内直結キャッシュ使用前後の所要時間と、全国3大通信キャリアの接続速度測定比較図](/static/images/cloudflare-saas-accel/ja/benchmark-summary.png)
+
+詳細を見ると、`saas.sin.fan` が中国聯通に割り当てた `172.64.152.5` と `172.64.156.171` は TCP 接続こそ約 0.2 秒ですがダウンロードで 8〜10 秒詰まっていました。そのためステップ4の表で中国聯通だけ `blog.cloudflare.182682.xyz` に分離し、電信と移動は高速な東京ノードを維持しています。
+
+## 日常運用と守るべき5つの注意点
+
+新しい記事を公開しても最大30分で古いキャッシュは自動更新されます。すぐ中国本土の読者へ反映させたい場合は、`saas-origin.example` の **キャッシュ → 設定 → カスタムクリア** から記事の完全な URL だけを削除します。**「すべてクリア」は押さないでください。** 殻ドメイン自身のキャッシュまで消えてしまいます。
+
+今後の整理で触らないでおくべき5点です。
+
+1. 主ドメイン `example.com` の `CAA 0 issue "ssl.com"` は削除しない。
+2. Vercel 側で赤字表示になっている `www.example.com` のドメイン設定は削除しない。
+3. `saas-origin.example` の `blog-origin`、`blog-acme-bypass`、`blog-acme-skip` は削除しない。
+4. Cache Rules の順序（`blog-edge-cache` が1番目、バイパスがその後ろ）を維持し、`/` は絶対にキャッシュしない。
+5. Alibaba Cloud DNS 無料版は最小 TTL が10分で海外権威ノードがないため、キャッシュ切れ直後の海外からの初回名前解決は数十〜100ミリ秒以上遅くなります。後日最適化 CNAME を替えるときは、Alibaba Cloud 側の該当 `@` レコード値を変更するだけで反映されます。
