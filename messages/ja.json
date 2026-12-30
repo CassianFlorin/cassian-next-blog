@@ -88,6 +88,8 @@
       ],
       "more": "詳しく見る",
       "email": "Email",
+      "studio": "Florin Studio",
+      "sponsor": "スポンサー支援",
       "observatory": {
         "label": "観測台：ひとりの開発者と、残された軌跡",
         "hint": "ドラッグで回転 · 星やプロジェクトに触れて名前を表示 · クリックで開く",
@@ -198,7 +200,7 @@
     "github": "GitHub",
     "items": {
       "waitlight": {
-        "status": "活発に開発中 · v0.12 リリース済み",
+        "status": "活発に開発中 · v0.12.2 リリース済み",
         "tagline": "複数のコーディング Agent 向け macOS ワークスペース",
         "why": "複数の Agent を同時に動かすと、コードを書くことより「どの Agent が入力待ちか」タブを切り替え続ける方が疲れます。",
         "description": "Ghostty ベースのネイティブ macOS ワークスペース。ローカルや SSH 経由で Claude Code、Codex、Gemini などを並べて動かし、待機中のペインをサイドバーで知らせます。",
@@ -206,7 +208,7 @@
         "solution": "Waitlight はペイン単位で Agent の状態を追跡し、一覧表示やワンクリック遷移、セッション復元、タスクごとの git worktree 作成を提供します。"
       },
       "branchlight": {
-        "status": "日常利用中 · v0.8.7 リリース済み",
+        "status": "日常利用中 · v0.8.8 リリース済み",
         "tagline": "静かで落ち着いて使える Git デスクトップクライアント",
         "why": "Git で神経を使うのはコマンド入力より、ブランチ関係や差分を正確に把握し、コンフリクト解消で片側の変更を失わないことです。",
         "description": "見やすいコミットグラフ、実用的な差分表示、慎重な 3-way マージエディタを備えた macOS 用 Git クライアント。SwiftUI/AppKit と公式 Git を駆動する Rust エンジンで構成されています。",
@@ -265,7 +267,7 @@
       "lede": "Things I build.",
       "description": "日々のエンジニアリングから生まれたツール群。背景、仕組み、意思決定をそれぞれケーススタディとしてまとめています。",
       "caseStudies": "ケーススタディ",
-      "ecosystem": "エコシステム & OSS",
+      "ecosystem": "その他の作品・OSS",
       "readCaseStudy": "ケーススタディを読む",
       "visit": "開く",
       "orbitHint": "ドラッグで回転 · プロジェクトに触れて概要と技術構成を表示 · クリックで詳細へ"
@@ -360,6 +362,8 @@
     "copyright": "All rights reserved",
     "poweredBy": "Powered by Next.js",
     "about": "私について",
+    "studio": "Florin Studio",
+    "sponsor": "スポンサー支援",
     "privacy": "プライバシーポリシー",
     "contact": "お問い合わせ"
   },
@@ -512,7 +516,7 @@
     "aboutTitle": "私について",
     "aboutDescription": "ソフトウェア、AI、知識をテーマにツールやシステムを構築している Cassian Florin の紹介。",
     "projectsTitle": "作品",
-    "projectsDescription": "Waitlight、Branchlight、Litho、database-cli など、制作プロジェクトのケーススタディ一覧。",
+    "projectsDescription": "Waitlight、TokenMeter、Branchlight、Litho、database-cli など、制作プロジェクトのケーススタディ一覧。",
     "knowledgeTitle": "知識マップ",
     "knowledgeDescription": "Cassian Florin の記事同士のつながりを探索できるインタラクティブな知識マップです。",
     "breadcrumbHome": "ホーム",
@@ -594,5 +598,31 @@
         "links": []
       }
     ]
+  },
+  "sponsor": {
+    "kicker": "SUPPORT · FLORIN STUDIO",
+    "title": "スポンサー支援",
+    "projectTitle": "{project} をスポンサー支援する",
+    "intro": "これらのオープンソースツールが日々の作業時間の節約に役立っている場合、固定プランのプロジェクト・スポンサーシップで継続的なメンテナンスを支援できます（一回限りのプランはカード、Apple Pay、Google Pay、Alipay、WeChat Pay に対応しています）。",
+    "projectIntro": "{project} が役に立った場合、固定プランのプロジェクト・スポンサーシップで継続的なメンテナンスを支援できます（一回限りのプランはカード、Apple Pay、Google Pay、Alipay、WeChat Pay に対応しています）。",
+    "cadence": {
+      "oneTime": "一回限り",
+      "monthly": "月額"
+    },
+    "tiers": {
+      "coffee": {
+        "label": "コーヒーを1杯おごる"
+      },
+      "supporter": {
+        "label": "サポーター"
+      },
+      "backer": {
+        "label": "バッカー"
+      },
+      "monthly": {
+        "label": "月額スポンサー"
+      }
+    },
+    "disclosure": "Cassian Florin の個人オープンソースおよび独立作品は <studio>Florin Studio</studio> が運営しています。お支払いは Stripe で処理され、明細には FLORIN STUDIO と記載されます。本スポンサーシップは任意のメンテナンス支援であり、慈善目的の寄附ではありません。お問い合わせ：<email>support@florin-studio.com</email>。"
   }
 }

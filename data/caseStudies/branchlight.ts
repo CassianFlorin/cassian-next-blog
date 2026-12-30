@@ -89,7 +89,7 @@ const branchlight: CaseStudyEntry = {
       ],
       result: {
         facts: [
-          { label: 'Release', value: 'v0.8.7' },
+          { label: 'Release', value: 'v0.8.8' },
           { label: 'Platform', value: 'macOS · Apple silicon' },
           { label: 'Engine', value: 'Rust + official Git' },
         ],
@@ -172,7 +172,7 @@ const branchlight: CaseStudyEntry = {
       ],
       result: {
         facts: [
-          { label: '版本', value: 'v0.8.7' },
+          { label: '版本', value: 'v0.8.8' },
           { label: '平台', value: 'macOS · Apple 芯片' },
           { label: '引擎', value: 'Rust + 官方 Git' },
         ],

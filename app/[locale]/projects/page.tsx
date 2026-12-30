@@ -8,6 +8,7 @@ import Reveal from '@/components/motion/Reveal';
 import {
   caseStudyProjects,
   getCaseStudy,
+  hasProjectDestination,
   projectHref,
 } from '@/data/caseStudies';
 import projectsData from '@/data/projectsData';
@@ -156,32 +157,48 @@ export default async function ProjectsPage(props: {
             </h2>
             <ul className="divide-y divide-gray-900/10 dark:divide-white/10">
               {others.map((project) => {
+                const hasLink = hasProjectDestination(project);
                 const href = projectHref(project);
-                return (
-                  <li key={project.id}>
-                    <Link
-                      href={href}
-                      className="group grid gap-3 py-7 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-8"
-                    >
-                      <span className="text-2xl font-semibold tracking-tight text-gray-950 dark:text-gray-50">
-                        {project.title}
+                const rowContent = (
+                  <>
+                    <span className="text-2xl font-semibold tracking-tight text-gray-950 dark:text-gray-50">
+                      {project.title}
+                    </span>
+                    <span className="space-y-2">
+                      <span className="block leading-7 text-gray-600 dark:text-gray-400">
+                        {t(`items.${project.id}.description`)}
                       </span>
-                      <span className="space-y-2">
-                        <span className="block leading-7 text-gray-600 dark:text-gray-400">
-                          {t(`items.${project.id}.description`)}
-                        </span>
-                        <span className="type-meta block text-gray-500 dark:text-gray-400">
-                          {t(`items.${project.id}.status`)} ·{' '}
-                          {project.techStack.slice(0, 3).join(' · ')}
-                        </span>
+                      <span className="type-meta block text-gray-500 dark:text-gray-400">
+                        {t(`items.${project.id}.status`)} ·{' '}
+                        {project.techStack.slice(0, 3).join(' · ')}
                       </span>
+                    </span>
+                    {hasLink ? (
                       <span
                         aria-hidden="true"
                         className="text-gray-500 transition-colors group-hover:text-gray-950 dark:group-hover:text-gray-50"
                       >
                         {href.startsWith('/') ? '→' : '↗'}
                       </span>
-                    </Link>
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
+                  </>
+                );
+                return (
+                  <li key={project.id} id={project.id} className="scroll-mt-8">
+                    {hasLink ? (
+                      <Link
+                        href={href}
+                        className="group grid gap-3 py-7 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-8"
+                      >
+                        {rowContent}
+                      </Link>
+                    ) : (
+                      <div className="grid gap-3 py-7 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-8">
+                        {rowContent}
+                      </div>
+                    )}
                   </li>
                 );
               })}

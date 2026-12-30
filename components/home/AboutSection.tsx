@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import Link from '@/components/Link';
 import SectionHeading from '@/components/brand/SectionHeading';
 import siteMetadata from '@/data/siteMetadata';
+import { FLORIN_STUDIO_URL } from '@/data/sponsorData';
 
 export default async function AboutSection() {
   const t = await getTranslations('home.about');
@@ -12,6 +13,7 @@ export default async function AboutSection() {
   const links = [
     { label: 'GitHub', href: siteMetadata.github },
     { label: 'X', href: siteMetadata.x },
+    { label: t('studio'), href: FLORIN_STUDIO_URL },
     { label: t('email'), href: `mailto:${siteMetadata.email}` },
   ];
 

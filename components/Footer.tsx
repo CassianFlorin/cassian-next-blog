@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import siteMetadata from '@/data/siteMetadata';
+import { FLORIN_STUDIO_URL } from '@/data/sponsorData';
 import CFMark from './brand/CFMark';
 import Link from './Link';
 
@@ -9,6 +10,8 @@ export default async function Footer() {
   const t = await getTranslations('footer');
   const links = [
     { label: t('about'), href: '/about' },
+    { label: t('studio'), href: FLORIN_STUDIO_URL },
+    { label: t('sponsor'), href: '/about#sponsor' },
     { label: t('contact'), href: `mailto:${siteMetadata.email}` },
     { label: t('privacy'), href: '/privacy' },
   ];

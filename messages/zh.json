@@ -88,6 +88,8 @@
       ],
       "more": "更多关于我",
       "email": "Email",
+      "studio": "Florin Studio",
+      "sponsor": "赞助支持",
       "observatory": {
         "label": "观察台：一个人，和留下的痕迹",
         "hint": "拖拽旋转 · 悬停星点或项目看名字 · 点击打开",
@@ -198,15 +200,23 @@
     "github": "GitHub",
     "items": {
       "waitlight": {
-        "status": "活跃开发中 · v0.12 已发布",
+        "status": "活跃开发中 · v0.12.2 已发布",
         "tagline": "多个编程 Agent 的 macOS 工作台",
         "why": "同时开着好几个 Agent，最累的不是写代码，而是不停翻标签页确认哪个在等你。",
         "description": "基于 Ghostty 的原生 macOS 工作台：在本机或经 SSH 同时跑 Claude Code、Codex、Gemini 等编程 Agent，侧边栏标出哪个在等你。",
         "problem": "多个 Agent 分散在一堆终端标签页里，看不出谁在干活、谁卡在权限确认上；SSH 一断 Agent 就没了，重开终端对话也接不回来。",
         "solution": "Waitlight 给每个窗格跟踪 Agent 状态，提供跨会话的 Agent 总览和一键跳转，恢复会话与对话，并可以给每个任务单独开 git worktree，本机和服务器一样用。"
       },
+      "tokenMeter": {
+        "status": "活跃开发中 · v1.1.0 已发布",
+        "tagline": "住在 MacBook 刘海里的 AI 账单与回本灵动岛",
+        "why": "同时订阅了多家 AI 编程工具，最想知道的是到底用掉了多少等值 API 费用，而不必上传任何一条本地日志。",
+        "description": "原生 SwiftUI 的 macOS 刘海灵动岛工具：纯本地只读扫描 Antigravity（原生 + Orca）、OpenAI Codex 与 Claude Code 日志，自动同步官方单价并实时计算折合 API 账单与回本倍数。",
+        "problem": "各家日志格式不同且 Orca 动态工作区目录容易漏扫；流式分片易重复计费，手动维护单价与套餐档位也很快过期。",
+        "solution": "TokenMeter 以 mmap 引擎纯本地只读解析并精确去重，每 24 小时自动同步 OpenRouter/LiteLLM 公开单价、自动识别本机套餐，在三段式灵动岛与终端账单命令中共用同一套计算。"
+      },
       "branchlight": {
-        "status": "自用打磨中 · v0.8.7 已发布",
+        "status": "自用打磨中 · v0.8.8 已发布",
         "tagline": "安静一点的 Git 桌面客户端",
         "why": "用 Git 最费神的不是敲命令，而是看清分支关系、审查改动、解决冲突时不丢掉任何一边。",
         "description": "一个 macOS Git 客户端，围绕清晰的提交图、有用的 diff 和谨慎的三方冲突解决；原生 SwiftUI/AppKit 界面，底层是 Rust 引擎驱动官方 Git。",
@@ -228,6 +238,13 @@
         "description": "面向 Codex 的只读数据库 CLI 技能。",
         "problem": "真实的生产排查经常需要查看 schema、执行安全的只读 SQL、做跨环境对比，同时不能把 AI 会话变成一个不受控的数据库客户端。",
         "solution": "database-cli 给 Codex 一套受控的数据库排查工作流：查看 schema、检索元数据、执行只读查询，并在护栏内对比记录。"
+      },
+      "wayline": {
+        "status": "内测中 · macOS / iOS Beta",
+        "tagline": "面向 Tailscale 与 Headscale 的原生 Apple 客户端",
+        "description": "基于官方开源内核的原生 macOS / iOS 客户端：聚焦清晰的节点链路状态、服务书签启动台、多实例管理，以及 iOS 端免系统 VPN 槽位占用的内嵌代理浏览。",
+        "problem": "官方客户端只管连通，日常排查分不清直连还是 DERP 中继，也缺少统一的 Tailscale/Headscale 移动端控制台；在 iOS 上还经常与代理软件抢占唯一 VPN 槽位。",
+        "solution": "Wayline 直接复用官方 tailscaled 与 libtailscale，不改协议、不建中转服务器，把重心放在原生仪表体验、多账号管理与无冲突共存。"
       },
       "mooTool": {
         "status": "开源参与",
@@ -265,7 +282,7 @@
       "lede": "Things I build.",
       "description": "从日常工程里长出来的工具。每个项目都有一份案例：为什么做、怎么运作、背后做了哪些取舍。",
       "caseStudies": "案例",
-      "ecosystem": "生态与开源参与",
+      "ecosystem": "其他作品与开源参与",
       "readCaseStudy": "阅读案例",
       "visit": "访问",
       "orbitHint": "拖拽旋转 · 悬停项目看简介和它的技术栈 · 点击进入案例"
@@ -360,6 +377,8 @@
     "copyright": "版权所有",
     "poweredBy": "由 Next.js 驱动",
     "about": "关于",
+    "studio": "Florin Studio",
+    "sponsor": "赞助支持",
     "privacy": "隐私政策",
     "contact": "联系"
   },
@@ -512,7 +531,7 @@
     "aboutTitle": "关于我",
     "aboutDescription": "Cassian Florin 围绕软件、AI 与知识构建工具、工作流和系统。经历、当前方向与联系方式。",
     "projectsTitle": "作品",
-    "projectsDescription": "Cassian Florin 构建的项目：Waitlight、Branchlight、Litho、database-cli，每个都有一份案例，讲清为什么做、怎么运作。",
+    "projectsDescription": "Cassian Florin 构建的项目：Waitlight、TokenMeter、Branchlight、Litho、database-cli，每个都有一份案例，讲清为什么做、怎么运作。",
     "knowledgeTitle": "知识地图",
     "knowledgeDescription": "Cassian Florin 写作之间如何关联的交互地图：探索完整图谱，或聚焦某一块领域。",
     "breadcrumbHome": "首页",
@@ -592,5 +611,31 @@
         "links": []
       }
     ]
+  },
+  "sponsor": {
+    "kicker": "SUPPORT · FLORIN STUDIO",
+    "title": "赞助支持",
+    "projectTitle": "赞助支持 {project}",
+    "intro": "如果你的日常工作从这些开源工具中省下了时间，欢迎通过固定档位赞助支持持续维护（一次性档位支持银行卡、Apple Pay、Google Pay、支付宝与微信支付）。",
+    "projectIntro": "如果 {project} 帮到了你，可以通过固定档位赞助支持项目持续维护（一次性档位支持银行卡、Apple Pay、Google Pay、支付宝与微信支付）。",
+    "cadence": {
+      "oneTime": "一次性",
+      "monthly": "月付订阅"
+    },
+    "tiers": {
+      "coffee": {
+        "label": "请我喝杯咖啡"
+      },
+      "supporter": {
+        "label": "项目支持者"
+      },
+      "backer": {
+        "label": "核心赞助者"
+      },
+      "monthly": {
+        "label": "月度赞助"
+      }
+    },
+    "disclosure": "个人开源与独立作品由 <studio>Florin Studio</studio> 统一运营，赞助支付由 Stripe 处理，账单抬头显示为 FLORIN STUDIO。本赞助为自愿性质的项目维护支持，非慈善捐款；如有账单问题请联系 <email>support@florin-studio.com</email>。"
   }
 }

@@ -8,6 +8,7 @@ import { getLocalizedPosts } from '@/lib/postTranslations';
 import { genPageMetadata } from 'app/seo';
 import JsonLd from '@/components/JsonLd';
 import Link from '@/components/Link';
+import SponsorSection from '@/components/SponsorSection';
 import CaseStudyContents from '@/components/work/CaseStudyContents';
 import RichText from '@/components/work/RichText';
 import SystemStack from '@/components/work/SystemStack';
@@ -511,6 +512,14 @@ export default async function ProjectCaseStudyPage(props: { params: Params }) {
                 </div>
               </div>
             </Chapter>
+
+            {entry.sponsorSlug && (
+              <SponsorSection
+                refId={entry.sponsorSlug}
+                projectName={project.title}
+                variant="compact"
+              />
+            )}
 
             {source && (
               <Link

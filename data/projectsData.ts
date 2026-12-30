@@ -24,6 +24,15 @@ const projectsData: Project[] = [
     knowledgeNodes: ['ai-agent', 'tools'],
   },
   {
+    id: 'tokenMeter',
+    title: 'TokenMeter',
+    href: 'https://tokenmeter.cassianflorin.com/',
+    sourceHref: 'https://github.com/CassianFlorin/TokenMeter',
+    category: 'featured',
+    techStack: ['Swift', 'SwiftUI', 'macOS', 'SQLite', 'mmap'],
+    knowledgeNodes: ['ai-agent', 'tools'],
+  },
+  {
     id: 'branchlight',
     title: 'Branchlight',
     href: 'https://branchlight.florin-studio.com/',
@@ -56,6 +65,13 @@ const projectsData: Project[] = [
     category: 'featured',
     techStack: ['Python', 'CLI', 'Codex Skill', 'Database'],
     knowledgeNodes: ['ai-agent', 'tools', 'data-integration'],
+  },
+  {
+    id: 'wayline',
+    title: 'Wayline',
+    category: 'app',
+    techStack: ['Swift', 'SwiftUI', 'macOS', 'iOS', 'Tailscale'],
+    knowledgeNodes: ['devops', 'projects'],
   },
   {
     id: 'mooTool',
