@@ -212,6 +212,14 @@
         "problem": "Mehrere Agents verteilen sich über Terminal-Tabs ohne Statusübersicht; bricht SSH ab, verschwindet der Agent mitsamt Kontext.",
         "solution": "Waitlight verfolgt jeden Agent pro Pane, bietet eine Agent-Übersicht, stellt Sitzungen wieder her und legt für Aufgaben eigene Git-Worktrees an."
       },
+      "tokenMeter": {
+        "status": "Aktiv · v1.1.0 veröffentlicht",
+        "tagline": "KI-API-Kosten & ROI direkt in der MacBook-Notch",
+        "why": "Wer mehrere KI-Coding-Abos gleichzeitig zahlt, möchte sehen, welchen echten API-Gegenwert er verbraucht — ohne lokale Logs hochzuladen.",
+        "description": "Eine native SwiftUI Dynamic Island für macOS: liest lokale Logs von Antigravity (Native + Orca), OpenAI Codex und Claude Code schreibgeschützt, synchronisiert offizielle Modellpreise und berechnet API-Gegenwert sowie ROI.",
+        "problem": "Lokale Logs liegen in verschiedenen Formaten vor und Orcas dynamische Workspace-Ordner werden von herkömmlichen Tools übersehen; gestreamte Chunks können doppelt zählen und manuelle Preislisten veralten schnell.",
+        "solution": "TokenMeter kombiniert eine schreibgeschützte mmap-Engine mit exakter Deduplizierung, 24h-Preissync über OpenRouter/LiteLLM und lokaler Abo-Erkennung für die dreistufige Dynamic Island und den CLI-Audit-Modus."
+      },
       "branchlight": {
         "status": "Im täglichen Einsatz · v0.8.8 veröffentlicht",
         "tagline": "Ein ruhigerer Git-Desktop-Client",
@@ -235,6 +243,13 @@
         "description": "Schreibgeschützter Datenbank-CLI-Skill für Codex.",
         "problem": "Bei der Fehlersuche braucht man Schema-Einblicke, sicheres Read-only-SQL und Umgebungsvergleiche ohne Schreibgefahr.",
         "solution": "database-cli gibt Codex einen kontrollierten Workflow für Schema-Suche, schreibgeschützte Abfragen und Umgebungsvergleiche mit Leitplanken."
+      },
+      "wayline": {
+        "status": "Beta · macOS / iOS",
+        "tagline": "Ein nativer Apple-Client für Tailscale & Headscale",
+        "description": "Ein nativer macOS- und iOS-Client auf Basis des offiziellen Open-Source-Kerns — mit klarer Verbindungsdiagnose, Service-Lesezeichen, Multi-Instanz-Verwaltung und Proxy-Browser auf iOS ohne VPN-Slot-Konflikt.",
+        "problem": "Der offizielle Client kümmert sich nur um die Verbindung: Direktverbindung vs. DERP-Relay bleiben unklar, eine einheitliche Mobil-Konsole fehlt, und unter iOS kollidiert der einzige VPN-Slot mit Proxy-Apps.",
+        "solution": "Wayline nutzt direkt tailscaled und libtailscale ohne Protokolländerungen oder eigene Relay-Server und konzentriert sich auf native Telemetrie, Multi-Account-Steuerung und reibungslose Koexistenz."
       },
       "mooTool": {
         "status": "Open-Source-Beitrag",
