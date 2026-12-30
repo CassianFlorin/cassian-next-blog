@@ -47,5 +47,7 @@ export interface CaseStudyEntry {
   links: CaseStudyLink[];
   /** Posts that are explicitly about this project (blog slugs). */
   relatedPostSlugs?: string[];
+  /** Optional Stripe client_reference_id for open-source project sponsorship. */
+  sponsorSlug?: string;
   content: { zh: CaseStudy; en: CaseStudy };
 }

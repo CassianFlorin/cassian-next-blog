@@ -8,7 +8,9 @@ import AboutObservatory, {
 import { getAboutScene } from '@/lib/aboutSceneData';
 import Image from '@/components/Image';
 import Link from '@/components/Link';
+import SponsorSection from '@/components/SponsorSection';
 import siteMetadata from '@/data/siteMetadata';
+import { FLORIN_STUDIO_URL } from '@/data/sponsorData';
 
 interface Props {
   children: ReactNode;
@@ -36,7 +38,9 @@ export default async function AuthorLayout({ children, content }: Props) {
   const links = [
     github && { label: 'GitHub', href: github },
     twitter && { label: 'X', href: twitter },
+    { label: t('studio'), href: FLORIN_STUDIO_URL },
     email && { label: t('email'), href: `mailto:${email}` },
+    { label: t('sponsor'), href: '#sponsor' },
   ].filter((link): link is { label: string; href: string } => Boolean(link));
 
   return (
@@ -115,7 +119,7 @@ export default async function AuthorLayout({ children, content }: Props) {
                       >
                         {link.label}
                         <span aria-hidden="true" className="text-gray-500">
-                          ↗
+                          {link.href.startsWith('#') ? '↓' : '↗'}
                         </span>
                       </Link>
                     </li>
@@ -132,6 +136,12 @@ export default async function AuthorLayout({ children, content }: Props) {
             </div>
           </div>
         </div>
+
+        <SponsorSection
+          id="sponsor"
+          refId="cassianflorin_site"
+          variant="full"
+        />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import type { CaseStudyEntry } from './types';
 const databaseCli: CaseStudyEntry = {
   projectId: 'databaseCli',
   started: '2026',
+  sponsorSlug: 'database_cli',
   links: [
     {
       kind: 'source',

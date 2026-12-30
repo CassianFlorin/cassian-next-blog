@@ -3,6 +3,7 @@ import type { CaseStudyEntry } from './types';
 const waitlight: CaseStudyEntry = {
   projectId: 'waitlight',
   started: '2026',
+  sponsorSlug: 'waitlight',
   links: [
     {
       kind: 'site',
@@ -98,7 +99,7 @@ const waitlight: CaseStudyEntry = {
       ],
       result: {
         facts: [
-          { label: 'Release line', value: 'v0.12' },
+          { label: 'Release line', value: 'v0.12.2' },
           { label: 'Platform', value: 'macOS 14+ · Apple silicon' },
           { label: 'Install', value: 'Homebrew · DMG' },
         ],
@@ -185,7 +186,7 @@ const waitlight: CaseStudyEntry = {
       ],
       result: {
         facts: [
-          { label: '版本线', value: 'v0.12' },
+          { label: '版本线', value: 'v0.12.2' },
           { label: '平台', value: 'macOS 14+ · Apple 芯片' },
           { label: '安装方式', value: 'Homebrew · DMG' },
         ],

@@ -88,6 +88,8 @@
       ],
       "more": "詳しく見る",
       "email": "Email",
+      "studio": "Florin Studio",
+      "sponsor": "スポンサー支援",
       "observatory": {
         "label": "観測台：ひとりの開発者と、残された軌跡",
         "hint": "ドラッグで回転 · 星やプロジェクトに触れて名前を表示 · クリックで開く",
@@ -198,15 +200,23 @@
     "github": "GitHub",
     "items": {
       "waitlight": {
-        "status": "活発に開発中 · v0.12 リリース済み",
+        "status": "活発に開発中 · v0.12.2 リリース済み",
         "tagline": "複数のコーディング Agent 向け macOS ワークスペース",
         "why": "複数の Agent を同時に動かすと、コードを書くことより「どの Agent が入力待ちか」タブを切り替え続ける方が疲れます。",
         "description": "Ghostty ベースのネイティブ macOS ワークスペース。ローカルや SSH 経由で Claude Code、Codex、Gemini などを並べて動かし、待機中のペインをサイドバーで知らせます。",
         "problem": "複数のターミナルタブに Agent が散らばると状態が分からず、SSH が切れると作業や会話が失われてしまいます。",
         "solution": "Waitlight はペイン単位で Agent の状態を追跡し、一覧表示やワンクリック遷移、セッション復元、タスクごとの git worktree 作成を提供します。"
       },
+      "tokenMeter": {
+        "status": "活発に開発中 · v1.1.0 リリース済み",
+        "tagline": "MacBook のノッチに住む AI API 換算請求＆ROI ダイナミックアイランド",
+        "why": "複数の AI コーディングサブスクを契約していると、ローカルログを一切アップロードせずに実際の API 換算額と元が取れているかを確認したくなります。",
+        "description": "SwiftUI 製ネイティブ macOS ノッチ常駐ツール。Antigravity（ネイティブ + Orca）、OpenAI Codex、Claude Code のローカルログを読み取り専用でスキャンし、公式単価を自動同期して API 換算額と ROI を算出します。",
+        "problem": "各ツールのログ形式が異なり、Orca の動的ワークスペースも既存ツールでは見落とされがちです。ストリーム分割による重複計上や手動の単価・プラン管理も破綻しやすくなります。",
+        "solution": "TokenMeter は mmap によるローカル読み取り専用スキャンと厳密な重複排除、OpenRouter/LiteLLM の 24 時間自動価格同期、ローカルプラン自動判定を 3 段階ダイナミックアイランドと CLI 監査モードで共有します。"
+      },
       "branchlight": {
-        "status": "日常利用中 · v0.8.7 リリース済み",
+        "status": "日常利用中 · v0.8.8 リリース済み",
         "tagline": "静かで落ち着いて使える Git デスクトップクライアント",
         "why": "Git で神経を使うのはコマンド入力より、ブランチ関係や差分を正確に把握し、コンフリクト解消で片側の変更を失わないことです。",
         "description": "見やすいコミットグラフ、実用的な差分表示、慎重な 3-way マージエディタを備えた macOS 用 Git クライアント。SwiftUI/AppKit と公式 Git を駆動する Rust エンジンで構成されています。",
@@ -228,6 +238,13 @@
         "description": "Codex 向けの読み取り専用データベース CLI スキル。",
         "problem": "本番調査ではスキーマ確認、安全な読み取り専用 SQL、環境間比較が必要ですが、誤って更新系を実行するリスクを避ける必要があります。",
         "solution": "database-cli は Codex に対して、スキーマ調査、メタデータ検索、読み取り専用クエリ、安全なレコード比較をガードレール付きで提供します。"
+      },
+      "wayline": {
+        "status": "ベータ版 · macOS / iOS",
+        "tagline": "Tailscale / Headscale 向けネイティブ Apple クライアント",
+        "description": "公式オープンソースコアをそのまま活用するネイティブ macOS / iOS クライアント。接続経路の可視化、サービスブックマーク、複数インスタンス管理、iOS の VPN 枠を消費しない内蔵プロキシブラウザに注力しています。",
+        "problem": "公式クライアントは接続のみに特化しており、直接接続か DERP 中継かの判別やモバイルからの統合管理が難しく、iOS ではシステム VPN 枠がプロキシアプリと競合します。",
+        "solution": "Wayline はプロトコル改変や独自中継を行わず公式 tailscaled / libtailscale をそのまま利用し、ネイティブなテレメトリ表示、複数アカウント管理、プロキシアプリとの共存を実現します。"
       },
       "mooTool": {
         "status": "OSS 参加",
@@ -265,7 +282,7 @@
       "lede": "Things I build.",
       "description": "日々のエンジニアリングから生まれたツール群。背景、仕組み、意思決定をそれぞれケーススタディとしてまとめています。",
       "caseStudies": "ケーススタディ",
-      "ecosystem": "エコシステム & OSS",
+      "ecosystem": "その他の作品・OSS",
       "readCaseStudy": "ケーススタディを読む",
       "visit": "開く",
       "orbitHint": "ドラッグで回転 · プロジェクトに触れて概要と技術構成を表示 · クリックで詳細へ"
@@ -360,6 +377,8 @@
     "copyright": "All rights reserved",
     "poweredBy": "Powered by Next.js",
     "about": "私について",
+    "studio": "Florin Studio",
+    "sponsor": "スポンサー支援",
     "privacy": "プライバシーポリシー",
     "contact": "お問い合わせ"
   },
@@ -512,7 +531,7 @@
     "aboutTitle": "私について",
     "aboutDescription": "ソフトウェア、AI、知識をテーマにツールやシステムを構築している Cassian Florin の紹介。",
     "projectsTitle": "作品",
-    "projectsDescription": "Waitlight、Branchlight、Litho、database-cli など、制作プロジェクトのケーススタディ一覧。",
+    "projectsDescription": "Waitlight、TokenMeter、Branchlight、Litho、database-cli など、制作プロジェクトのケーススタディ一覧。",
     "knowledgeTitle": "知識マップ",
     "knowledgeDescription": "Cassian Florin の記事同士のつながりを探索できるインタラクティブな知識マップです。",
     "breadcrumbHome": "ホーム",
@@ -594,5 +613,31 @@
         "links": []
       }
     ]
+  },
+  "sponsor": {
+    "kicker": "SUPPORT · FLORIN STUDIO",
+    "title": "スポンサー支援",
+    "projectTitle": "{project} をスポンサー支援する",
+    "intro": "これらのオープンソースツールが日々の作業時間の節約に役立っている場合、固定プランのプロジェクト・スポンサーシップで継続的なメンテナンスを支援できます（一回限りのプランはカード、Apple Pay、Google Pay、Alipay、WeChat Pay に対応しています）。",
+    "projectIntro": "{project} が役に立った場合、固定プランのプロジェクト・スポンサーシップで継続的なメンテナンスを支援できます（一回限りのプランはカード、Apple Pay、Google Pay、Alipay、WeChat Pay に対応しています）。",
+    "cadence": {
+      "oneTime": "一回限り",
+      "monthly": "月額"
+    },
+    "tiers": {
+      "coffee": {
+        "label": "コーヒーを1杯おごる"
+      },
+      "supporter": {
+        "label": "サポーター"
+      },
+      "backer": {
+        "label": "バッカー"
+      },
+      "monthly": {
+        "label": "月額スポンサー"
+      }
+    },
+    "disclosure": "Cassian Florin の個人オープンソースおよび独立作品は <studio>Florin Studio</studio> が運営しています。お支払いは Stripe で処理され、明細には FLORIN STUDIO と記載されます。本スポンサーシップは任意のメンテナンス支援であり、慈善目的の寄附ではありません。お問い合わせ：<email>support@florin-studio.com</email>。"
   }
 }

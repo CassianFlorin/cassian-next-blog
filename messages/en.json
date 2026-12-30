@@ -88,6 +88,8 @@
       ],
       "more": "More about me",
       "email": "Email",
+      "studio": "Florin Studio",
+      "sponsor": "Sponsor",
       "observatory": {
         "label": "Observatory: one person, and the traces left behind",
         "hint": "Drag to turn · hover a star or project for its name · click to open",
@@ -203,15 +205,23 @@
     "github": "GitHub",
     "items": {
       "waitlight": {
-        "status": "Active · v0.12 released",
+        "status": "Active · v0.12.2 released",
         "tagline": "A macOS workspace for coding agents",
         "why": "With several agents running, the tiring part is not the code — it is flipping through tabs to see which one is waiting for you.",
         "description": "A native macOS workspace built on Ghostty for running Claude Code, Codex, Gemini and other coding agents side by side, locally or over SSH, with a sidebar that shows which one needs you.",
         "problem": "Agents end up scattered across terminal tabs with no sign of which is working and which is stuck on a prompt; a dropped SSH connection takes the agent with it, and a relaunch loses the conversation.",
         "solution": "Waitlight tracks each agent per pane, adds an Agent overview and a jump to the next one waiting, restores sessions and conversations, and can give every task its own git worktree, on this Mac or on a server."
       },
+      "tokenMeter": {
+        "status": "Active · v1.1.0 released",
+        "tagline": "AI API spend & ROI inside the MacBook notch",
+        "why": "When paying for several AI coding subscriptions, you want to see the real API value you are burning without uploading a single local log.",
+        "description": "A native SwiftUI Dynamic Island for macOS that reads local Antigravity (Native + Orca), OpenAI Codex, and Claude Code logs read-only, syncs official model pricing, and calculates API equivalent spend and ROI.",
+        "problem": "Local logs live in different formats and Orca's dynamic workspace folders are missed by conventional tools; streamed chunks can double-count tokens and manual price lists go stale quickly.",
+        "solution": "TokenMeter pairs an mmap read-only scanner with exact deduplication, 24-hour OpenRouter/LiteLLM pricing sync, and local plan detection across both a 3-state Dynamic Island and a CLI audit mode."
+      },
       "branchlight": {
-        "status": "In daily use · v0.8.7 released",
+        "status": "In daily use · v0.8.8 released",
         "tagline": "A quieter Git desktop client",
         "why": "The hard part of Git is not the commands — it is seeing how branches relate, reviewing changes, and resolving conflicts without losing either side.",
         "description": "A Git client for macOS built around a clear commit graph, useful diffs and careful three-way conflict resolution, with a native SwiftUI/AppKit interface over a Rust engine that drives official Git.",
@@ -233,6 +243,13 @@
         "description": "Read-only database CLI skill for Codex.",
         "problem": "Real production debugging often needs schema lookup, safe read-only SQL, and cross-environment comparison without turning an AI session into an unsafe database client.",
         "solution": "database-cli gives Codex a controlled database investigation workflow: inspect schema, search metadata, run read-only queries, and compare records with guardrails."
+      },
+      "wayline": {
+        "status": "Beta · macOS / iOS",
+        "tagline": "A native Apple client for Tailscale & Headscale",
+        "description": "A native macOS and iOS client built on the official open-source core, focused on clear link diagnostics, service bookmarks, multi-instance management, and VPN-slot-free proxied browsing on iOS.",
+        "problem": "The official client focuses on getting connected, leaving you guessing between direct and DERP relay paths without a unified mobile console, while iOS limits you to a single system VPN slot.",
+        "solution": "Wayline reuses official tailscaled and libtailscale without modifying the protocol or running relay servers, focusing on native telemetry, multi-account control, and clean coexistence with proxy apps."
       },
       "mooTool": {
         "status": "Open-source participation",
@@ -270,7 +287,7 @@
       "lede": "Things I build.",
       "description": "Tools shaped by daily engineering. Each one has a case study: why it exists, how it works, and the decisions behind it.",
       "caseStudies": "Case studies",
-      "ecosystem": "Ecosystem & open source",
+      "ecosystem": "More work & open source",
       "readCaseStudy": "Read the case study",
       "visit": "Visit",
       "orbitHint": "Drag to turn · hover a project for its story and stack · click to open the case study"
@@ -365,6 +382,8 @@
     "copyright": "All rights reserved",
     "poweredBy": "Powered by Next.js",
     "about": "About",
+    "studio": "Florin Studio",
+    "sponsor": "Sponsor",
     "privacy": "Privacy",
     "contact": "Contact"
   },
@@ -517,7 +536,7 @@
     "aboutTitle": "About",
     "aboutDescription": "Cassian Florin builds tools, workflows, and systems around software, AI, and knowledge. Background, current focus, and how to get in touch.",
     "projectsTitle": "Work",
-    "projectsDescription": "Things Cassian Florin builds — Waitlight, Branchlight, Litho, database-cli — each with a case study on why it exists and how it works.",
+    "projectsDescription": "Things Cassian Florin builds — Waitlight, TokenMeter, Branchlight, Litho, database-cli — each with a case study on why it exists and how it works.",
     "knowledgeTitle": "Knowledge Map",
     "knowledgeDescription": "An interactive map of how Cassian Florin's writing connects: explore the whole graph or focus on one territory.",
     "breadcrumbHome": "Home",
@@ -599,5 +618,31 @@
         "links": []
       }
     ]
+  },
+  "sponsor": {
+    "kicker": "SUPPORT · FLORIN STUDIO",
+    "title": "Sponsor My Work",
+    "projectTitle": "Sponsor {project}",
+    "intro": "If these open-source tools save you time, you can support ongoing maintenance with a fixed-tier project sponsorship (Card, Apple Pay, Google Pay, Alipay & WeChat Pay supported on one-time tiers).",
+    "projectIntro": "If {project} saves you time, you can support ongoing maintenance with a fixed-tier project sponsorship (Card, Apple Pay, Google Pay, Alipay & WeChat Pay supported on one-time tiers).",
+    "cadence": {
+      "oneTime": "One-time",
+      "monthly": "Monthly"
+    },
+    "tiers": {
+      "coffee": {
+        "label": "Buy me a coffee"
+      },
+      "supporter": {
+        "label": "Supporter"
+      },
+      "backer": {
+        "label": "Backer"
+      },
+      "monthly": {
+        "label": "Monthly Sponsor"
+      }
+    },
+    "disclosure": "Independent projects by Cassian Florin, operated under <studio>Florin Studio</studio>. Payments are processed via Stripe and appear on statements as FLORIN STUDIO. Project sponsorships are voluntary maintenance contributions, not charitable donations. Support: <email>support@florin-studio.com</email>."
   }
 }

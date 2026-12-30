@@ -88,6 +88,8 @@
       ],
       "more": "Mehr über mich",
       "email": "E-Mail",
+      "studio": "Florin Studio",
+      "sponsor": "Sponsoring",
       "observatory": {
         "label": "Observatorium: eine Person und ihre hinterlassenen Spuren",
         "hint": "Ziehen zum Drehen · Stern oder Projekt für Namen berühren · Klicken zum Öffnen",
@@ -203,15 +205,23 @@
     "github": "GitHub",
     "items": {
       "waitlight": {
-        "status": "Aktiv · v0.12 veröffentlicht",
+        "status": "Aktiv · v0.12.2 veröffentlicht",
         "tagline": "Ein macOS-Arbeitsbereich für Coding-Agents",
         "why": "Wenn mehrere Agents laufen, kostet nicht der Code die Kraft, sondern das ständige Tab-Wechseln, um zu sehen, wer auf dich wartet.",
         "description": "Nativer macOS-Arbeitsbereich auf Basis von Ghostty für Claude Code, Codex, Gemini und andere Coding-Agents, lokal oder per SSH, mit Status-Sidebar.",
         "problem": "Mehrere Agents verteilen sich über Terminal-Tabs ohne Statusübersicht; bricht SSH ab, verschwindet der Agent mitsamt Kontext.",
         "solution": "Waitlight verfolgt jeden Agent pro Pane, bietet eine Agent-Übersicht, stellt Sitzungen wieder her und legt für Aufgaben eigene Git-Worktrees an."
       },
+      "tokenMeter": {
+        "status": "Aktiv · v1.1.0 veröffentlicht",
+        "tagline": "KI-API-Kosten & ROI direkt in der MacBook-Notch",
+        "why": "Wer mehrere KI-Coding-Abos gleichzeitig zahlt, möchte sehen, welchen echten API-Gegenwert er verbraucht — ohne lokale Logs hochzuladen.",
+        "description": "Eine native SwiftUI Dynamic Island für macOS: liest lokale Logs von Antigravity (Native + Orca), OpenAI Codex und Claude Code schreibgeschützt, synchronisiert offizielle Modellpreise und berechnet API-Gegenwert sowie ROI.",
+        "problem": "Lokale Logs liegen in verschiedenen Formaten vor und Orcas dynamische Workspace-Ordner werden von herkömmlichen Tools übersehen; gestreamte Chunks können doppelt zählen und manuelle Preislisten veralten schnell.",
+        "solution": "TokenMeter kombiniert eine schreibgeschützte mmap-Engine mit exakter Deduplizierung, 24h-Preissync über OpenRouter/LiteLLM und lokaler Abo-Erkennung für die dreistufige Dynamic Island und den CLI-Audit-Modus."
+      },
       "branchlight": {
-        "status": "Im täglichen Einsatz · v0.8.7 veröffentlicht",
+        "status": "Im täglichen Einsatz · v0.8.8 veröffentlicht",
         "tagline": "Ein ruhigerer Git-Desktop-Client",
         "why": "An Git sind nicht die Befehle schwer, sondern Zweige, Diffs und Konflikte sauber aufzulösen, ohne eine Seite zu verlieren.",
         "description": "Ein macOS-Git-Client mit klarem Commit-Graphen, präzisen Diffs und Drei-Wege-Merge-Editor; SwiftUI/AppKit über einer Rust-Engine für offizielles Git.",
@@ -233,6 +243,13 @@
         "description": "Schreibgeschützter Datenbank-CLI-Skill für Codex.",
         "problem": "Bei der Fehlersuche braucht man Schema-Einblicke, sicheres Read-only-SQL und Umgebungsvergleiche ohne Schreibgefahr.",
         "solution": "database-cli gibt Codex einen kontrollierten Workflow für Schema-Suche, schreibgeschützte Abfragen und Umgebungsvergleiche mit Leitplanken."
+      },
+      "wayline": {
+        "status": "Beta · macOS / iOS",
+        "tagline": "Ein nativer Apple-Client für Tailscale & Headscale",
+        "description": "Ein nativer macOS- und iOS-Client auf Basis des offiziellen Open-Source-Kerns — mit klarer Verbindungsdiagnose, Service-Lesezeichen, Multi-Instanz-Verwaltung und Proxy-Browser auf iOS ohne VPN-Slot-Konflikt.",
+        "problem": "Der offizielle Client kümmert sich nur um die Verbindung: Direktverbindung vs. DERP-Relay bleiben unklar, eine einheitliche Mobil-Konsole fehlt, und unter iOS kollidiert der einzige VPN-Slot mit Proxy-Apps.",
+        "solution": "Wayline nutzt direkt tailscaled und libtailscale ohne Protokolländerungen oder eigene Relay-Server und konzentriert sich auf native Telemetrie, Multi-Account-Steuerung und reibungslose Koexistenz."
       },
       "mooTool": {
         "status": "Open-Source-Beitrag",
@@ -270,7 +287,7 @@
       "lede": "Things I build.",
       "description": "Werkzeuge aus dem Ingenieuralltag. Zu jedem Projekt gibt es eine Fallstudie zu Motivation, Aufbau und Abwägungen.",
       "caseStudies": "Fallstudien",
-      "ecosystem": "Ökosystem & Open Source",
+      "ecosystem": "Weitere Arbeiten & Open Source",
       "readCaseStudy": "Fallstudie lesen",
       "visit": "Öffnen",
       "orbitHint": "Ziehen zum Drehen · Projekt berühren für Story & Stack · Klicken für Fallstudie"
@@ -365,6 +382,8 @@
     "copyright": "Alle Rechte vorbehalten",
     "poweredBy": "Angetrieben von Next.js",
     "about": "Über mich",
+    "studio": "Florin Studio",
+    "sponsor": "Sponsoring",
     "privacy": "Datenschutz",
     "contact": "Kontakt"
   },
@@ -517,7 +536,7 @@
     "aboutTitle": "Über mich",
     "aboutDescription": "Cassian Florin baut Werkzeuge, Workflows und Systeme rund um Software, KI und Wissen.",
     "projectsTitle": "Arbeiten",
-    "projectsDescription": "Projekte von Cassian Florin — Waitlight, Branchlight, Litho, database-cli — jeweils mit Fallstudie.",
+    "projectsDescription": "Projekte von Cassian Florin — Waitlight, TokenMeter, Branchlight, Litho, database-cli — jeweils mit Fallstudie.",
     "knowledgeTitle": "Wissenskarte",
     "knowledgeDescription": "Interaktive Karte der Verbindungen zwischen allen Beiträgen von Cassian Florin.",
     "breadcrumbHome": "Startseite",
@@ -599,5 +618,31 @@
         "links": []
       }
     ]
+  },
+  "sponsor": {
+    "kicker": "SUPPORT · FLORIN STUDIO",
+    "title": "Projekt-Sponsoring",
+    "projectTitle": "{project} unterstützen",
+    "intro": "Wenn dir diese Open-Source-Tools Zeit sparen, kannst du die laufende Pflege über ein festes Sponsoring-Paket unterstützen (Einmalzahlungen per Karte, Apple Pay, Google Pay, Alipay und WeChat Pay möglich).",
+    "projectIntro": "Wenn dir {project} Zeit spart, kannst du die laufende Pflege über ein festes Sponsoring-Paket unterstützen (Einmalzahlungen per Karte, Apple Pay, Google Pay, Alipay und WeChat Pay möglich).",
+    "cadence": {
+      "oneTime": "Einmalig",
+      "monthly": "Monatlich"
+    },
+    "tiers": {
+      "coffee": {
+        "label": "Einen Kaffee ausgeben"
+      },
+      "supporter": {
+        "label": "Unterstützer"
+      },
+      "backer": {
+        "label": "Förderer"
+      },
+      "monthly": {
+        "label": "Monatlicher Sponsor"
+      }
+    },
+    "disclosure": "Unabhängige Projekte von Cassian Florin unter <studio>Florin Studio</studio>. Zahlungen werden über Stripe abgewickelt und erscheinen auf der Abrechnung als FLORIN STUDIO. Projekt-Sponsorings sind freiwillige Beiträge zur Wartung und keine gemeinnützigen Zuwendungen. Support: <email>support@florin-studio.com</email>."
   }
 }
